@@ -364,18 +364,7 @@ footer{background:var(--ink);color:#f0e6d2}
   padding:17px 38px;border-radius:16px;text-decoration:none;box-shadow:0 18px 36px rgba(255,90,0,.35)}
 @media(max-width:760px){.spot-slide{min-height:540px}.spot-photo{font-size:180px}}
 
-/* club header — black / orange / gold */
-.topbar{background:linear-gradient(90deg,#000,#1c0e03 55%,#2b1503);border-bottom:2px solid #d9a441;color:#fff;
-  box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.topbar .brand{color:#fff}
-.topbar .brand small{color:#f2c66d}
-.topbar nav a{color:#f5ead6}
-.topbar nav a:hover{color:#ffb25e;border-bottom-color:#ff5a00}
-.topbar .menu-btn{background:#ff5a00;border-color:#ff5a00;color:#fff}
-.topbar .lang-switch a{border-color:rgba(217,164,65,.65);color:#f5ead6}
-.topbar .lang-switch a.on{background:#ff5a00;border-color:#ff5a00;color:#fff}
-.top-strip{background:#000;border-bottom:1px solid rgba(217,164,65,.4)}
-@media(max-width:760px){.topbar nav{border-top-color:rgba(217,164,65,.4)}}
-
-.lang-switch button,.lang-switch a{color:#f5ead6}
-.lang-switch button.on,.lang-switch a.on{color:#fff}
+.topbar .lang-switch a{color:var(--ink);border-color:#c9b896}
+.topbar .lang-switch a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.top-strip .lang-switch button{color:#f0e6d2;border-color:#5a4a38}
+.top-strip .lang-switch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
