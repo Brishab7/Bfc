@@ -687,3 +687,21 @@ body.admin-page main{padding-top:0}
 .collab-card h2{font-size:clamp(30px,4.6vw,48px);margin:10px 0}
 .collab-card p{color:#ffd9b8}
 .collab-mail{margin-top:18px;padding:16px 28px;border-radius:999px;font-size:16px;word-break:break-all}
+/* ===== Forum attractive UI ===== */
+.forum-hero{text-align:center;padding:74px 20px 60px;color:#fff;
+  background:radial-gradient(720px 360px at 50% -10%,rgba(255,90,0,.5),transparent 62%),linear-gradient(160deg,#241103,#0d0702)}
+.forum-hero h1{font-size:clamp(42px,7vw,76px);margin:8px 0}
+.forum-hero h1 b{color:#ff7a1a}
+.forum-hero p{color:#ffd9b8;font-size:18px}
+.forum-chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.forum-chips span{padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,178,94,.45);font-weight:800}
+.forum-start{border:2px solid rgba(255,90,0,.35);border-radius:22px;box-shadow:0 20px 44px rgba(255,90,0,.12)}
+.topic-card{display:flex;align-items:center;gap:16px;padding:20px 22px;margin:14px 0;border-radius:20px;
+  background:#fff;border:1px solid #f0dfc2;box-shadow:0 12px 28px rgba(59,36,10,.07);
+  text-decoration:none;color:#241103;transition:transform .25s ease,box-shadow .25s ease}
+.topic-card:hover{transform:translateY(-4px);box-shadow:0 22px 42px rgba(59,36,10,.13)}
+.topic-avatar{flex:0 0 52px;height:52px;display:grid;place-items:center;border-radius:50%;
+  background:linear-gradient(135deg,#ff5a00,#ffb25e);color:#fff;font-size:22px;font-weight:950}
+.topic-main{flex:1;display:grid;gap:4px}.topic-main b{font-size:19px}.topic-main small{color:#8a6a44}
+.topic-replies{font-weight:900;color:#e63e00;background:#fff1e2;padding:8px 14px;border-radius:999px}
