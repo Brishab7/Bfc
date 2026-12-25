@@ -517,3 +517,18 @@ footer{background:var(--ink);color:#f0e6d2}
 .menu-btn[aria-expanded="true"] .burger i:nth-child(2){opacity:0}
 .menu-btn[aria-expanded="true"] .burger i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
 .pc-photo{position:absolute;inset:70px 0 110px;width:100%;height:calc(100% - 180px);object-fit:cover;object-position:top center}
+/* admin: no public nav, membership cards */
+body.admin-page .topbar,body.admin-page .strip{display:none}
+body.admin-page main{padding-top:0}
+.admin-side-foot{display:grid;gap:6px;margin-top:16px;padding-top:16px;border-top:1px solid rgba(217,164,65,.35);width:100%}
+.admin-side-foot a{color:#f5ead6;text-decoration:none;font-weight:700;font-size:14px;padding:10px 13px;border-radius:12px}
+.admin-side-foot a:hover{background:rgba(255,255,255,.08)}
+.member-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.member-grid .application{margin:0;background:linear-gradient(160deg,#fff,#fff7ea);border:1px solid #ead9bd;
+  border-radius:18px;padding:20px;box-shadow:0 10px 24px rgba(59,36,10,.07)}
+.member-grid .application b{font-size:18px;display:block}
+.member-grid .application small{display:block;color:#8a6a3f;margin:4px 0 12px;line-height:1.5;word-break:break-word}
+.member-grid .application form{margin-top:10px}
+.member-grid .application select,.member-grid .application input{width:auto;max-width:100%}
+.member-grid .application .btn{white-space:nowrap}
+@media(max-width:820px){.member-grid{grid-template-columns:1fr}.admin-side-foot{grid-template-columns:1fr 1fr}}
