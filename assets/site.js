@@ -122,9 +122,9 @@
   }
   var myVote = null;
   try { myVote = localStorage.getItem('bfc-poll-mine'); } catch (e) {}
-  if (myVote !== null && myVote !== '') showResults(parseInt(myVote, 10));
+  if (pollBox && myVote !== null && myVote !== '') showResults(parseInt(myVote, 10));
 
-  pollBox.addEventListener('click', function (e) {
+  if (pollBox) pollBox.addEventListener('click', function (e) {
     var btn = e.target.closest('.poll-option');
     if (!btn) return;
     var choice = parseInt(btn.getAttribute('data-choice'), 10);
@@ -140,6 +140,7 @@
   /* ---- join form + supporter card preview (device only) ---- */
   var form = document.getElementById('join-form');
   var msg = document.getElementById('join-msg');
+  if (form) {
   var nameInput = form.elements.name;
   var cityInput = form.elements.city;
   var emailInput = form.elements.email;
@@ -222,6 +223,7 @@
       '! Application ready chha. Real site ma admin approve garepachi card ' + email + ' ma pathainchha.';
     document.getElementById('member-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
+  }
 })();
 
 /* ---- premium card: tilt shine + PNG download (black / orange / gold) ---- */
