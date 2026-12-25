@@ -6,11 +6,13 @@
 
 function card_font(bool $bold = false): ?string {
     $candidates = $bold ? [
+        BASE_PATH . '/assets/fonts/DejaVuSans-Bold.ttf',
         '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
         '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf',
         'C:/Windows/Fonts/arialbd.ttf',
         '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
     ] : [
+        BASE_PATH . '/assets/fonts/DejaVuSans.ttf',
         '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
         '/usr/share/fonts/TTF/DejaVuSans.ttf',
         'C:/Windows/Fonts/arial.ttf',
@@ -57,9 +59,9 @@ function generate_member_card_png(array $d, string $dest): bool {
         imageline($img, 0, $y, $W, $y, imagecolorallocate($img, max($r,0), max($g,0), max($b,0)));
     }
     // orange glow top-right (concentric translucent ellipses)
-    for ($i = 24; $i > 0; $i--) {
-        $c = imagecolorallocatealpha($img, 255, 90, 0, 124 - $i * 2);
-        imagefilledellipse($img, 1450, 240, $i * 52, $i * 34, $c);
+    for ($i = 18; $i > 0; $i--) {
+        $c = imagecolorallocatealpha($img, 255, 90, 0, 126 - (int)($i / 2));
+        imagefilledellipse($img, 1500, 180, $i * 34, $i * 22, $c);
     }
     // gold double border
     imagesetthickness($img, 5); imagerectangle($img, 16, 16, $W - 16, $H - 16, $gold);
