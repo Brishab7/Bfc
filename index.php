@@ -150,7 +150,7 @@ if ($path==='admin-save' && is_post()) {
    if (!$ext) { flash('error','Photo must be JPG, PNG or WebP.'); redirect('admin?page='.($type==='event'?'events':'news')); }
    $dir=BASE_PATH.'/uploads/posts'; if (!is_dir($dir)) mkdir($dir,0755,true);
    $file=$type.'-'.bin2hex(random_bytes(6)).'.'.$ext;
-   if (move_uploaded_file($_FILES['photo']['tmp_name'],$dir.'/'.$file)) $imagePath='uploads/posts/'.$file;
+   if (move_uploaded_file($_FILES['photo']['tmp_name'],$dir.'/'.$file)) $imagePath='uploads/posts/'.$file; else { flash('error','Photo upload failed. uploads folder permission check gara.'); redirect('admin?page='.($type==='event'?'events':'news')); }
   }
   try {
    $q=$pdo->prepare("INSERT INTO posts(title,slug,body,type,status,event_date,created_by,image_path) VALUES(?,?,?,?,?,?,?,?)");
@@ -421,6 +421,19 @@ if ($path==='admin-v2' && is_post()) {
   $q=$pdo->prepare('UPDATE advertisements SET is_active=1-is_active WHERE id=?'); $q->execute([(int)$_POST['ad_id']]);
   flash('success','Advertisement updated.'); redirect('admin?page=shop');
  }
+ if ($action==='post-photo') { require_can('content');
+  $pid=(int)($_POST['post_id']??0);
+  if (empty($_FILES['photo']['tmp_name']) || ($_FILES['photo']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK) { flash('error','Photo choose gara.'); redirect('admin?page=news'); }
+  if (($_FILES['photo']['size']??0) > 8*1024*1024) { flash('error','Photo must be under 8MB.'); redirect('admin?page=news'); }
+  $mime=mime_content_type($_FILES['photo']['tmp_name']);
+  $ext=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime] ?? null;
+  if (!$ext) { flash('error','Photo must be JPG, PNG or WebP.'); redirect('admin?page=news'); }
+  $dir=BASE_PATH.'/uploads/posts'; if (!is_dir($dir)) mkdir($dir,0755,true);
+  $file='post-'.bin2hex(random_bytes(6)).'.'.$ext;
+  if (!move_uploaded_file($_FILES['photo']['tmp_name'],$dir.'/'.$file)) { flash('error','Photo upload failed. uploads folder permission check gara.'); redirect('admin?page=news'); }
+  $q=$pdo->prepare('UPDATE posts SET image_path=? WHERE id=?'); $q->execute(['uploads/posts/'.$file,$pid]);
+  flash('success','Photo saved. Website ma dekhchha.'); redirect('admin?page=news');
+ }
  if ($action==='checkin') { require_can('moderation');
   $q=$pdo->prepare('UPDATE event_registrations SET checked_in_at=NOW() WHERE checkin_code=?'); $q->execute([trim($_POST['checkin_code']??'')]);
   flash($q->rowCount()?'success':'error',$q->rowCount()?'Checked in.':'Check-in code not found.'); redirect('admin?page=moderation');
@@ -616,6 +629,12 @@ $kind=['news'=>'news','events'=>'event','matches'=>'match','polls'=>'poll'][$pag
 <?php if($kind==='match'): ?><label>Competition<input name="competition"></label><label>Venue<input name="venue"></label><label>Kickoff<input type="datetime-local" name="kickoff_at"></label><label>Status<select name="status"><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option></select></label><?php endif; ?>
 <?php if($kind==='poll'): ?><label>Option A<input name="option_a"></label><label>Option B<input name="option_b"></label><?php endif; ?>
 <button class="btn primary">Publish / Save</button></form></div>
+<?php if($kind==='news'||$kind==='event'): $existingPosts=rows($pdo,"SELECT * FROM posts WHERE type=? ORDER BY id DESC LIMIT 30",[$kind]); ?>
+<div class="panel"><h2>Published <?=e($page)?> — photo halne / ferne</h2>
+<?php foreach($existingPosts as $ep): ?><div class="application"><b><?=e($ep['title'])?></b><small><?=!empty($ep['image_path'])?'photo xa':'photo xaina'?></small>
+<?php if(!empty($ep['image_path'])): ?><p><img src="<?=e(url($ep['image_path']))?>" alt="" style="max-width:320px;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px"></p><?php endif; ?>
+<form method="post" enctype="multipart/form-data" action="<?=e(url('admin-v2'))?>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><?=csrf_field()?><input type="hidden" name="action" value="post-photo"><input type="hidden" name="post_id" value="<?=$ep['id']?>"><input type="file" name="photo" accept="image/*" required><button class="btn small primary">Save photo</button></form></div><?php endforeach; ?>
+<?php if(!$existingPosts): ?><p class="muted">Nothing published yet.</p><?php endif; ?></div><?php endif; ?>
 
 <?php elseif($page==='accounts'):
 $members=rows($pdo,'SELECT id,name,email,role,created_at FROM users ORDER BY id DESC LIMIT 100'); ?>
