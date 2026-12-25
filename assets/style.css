@@ -630,3 +630,23 @@ body.admin-page main{padding-top:0}
 @keyframes revealNumber{from{opacity:0;transform:translateX(-90px) scale(.7)}to{opacity:1;transform:none}}
 @keyframes revealName{from{opacity:0;transform:translateY(44px)}to{opacity:1;transform:none}}
 @media(max-width:760px){.spot-number{font-size:104px;bottom:104px}}
+/* ===== MVP reveal card like reference: light stadium, ghost + front player ===== */
+.spot-slide{background:
+  linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,248,234,.25) 55%,rgba(255,255,255,.92)),
+  url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1400&q=70') center/cover no-repeat,
+  linear-gradient(180deg,#fdf6e7,#fff);
+  border-color:rgba(255,90,0,.45)}
+.spot-slide::after{background:linear-gradient(180deg,transparent 55%,rgba(255,255,255,.94) 88%)}
+.spot-club{color:rgba(28,14,3,.55);-webkit-text-stroke:1px rgba(28,14,3,.35)}
+.spot-photo{padding-bottom:0}
+.spot-ghost{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 8%;
+  opacity:.42;filter:grayscale(.25) brightness(1.12);animation:revealGhost 1.6s ease both}
+.spot-front{position:absolute;right:4%;bottom:96px;width:58%;height:62%;object-fit:cover;object-position:center 8%;
+  border-radius:18px;box-shadow:0 30px 54px rgba(59,30,4,.34);animation:revealFront 1.1s .55s cubic-bezier(.2,.9,.25,1.12) both}
+.spot-number{left:24px;bottom:150px;font-size:190px;color:#e63e00;z-index:3;
+  text-shadow:0 14px 34px rgba(230,62,0,.28)}
+.spot-name{color:#e63e00;text-shadow:none}
+.spot-country{color:#5a3a16;font-weight:800;letter-spacing:.24em}
+@keyframes revealGhost{from{opacity:0;transform:scale(1.14)}to{opacity:.42;transform:scale(1)}}
+@keyframes revealFront{from{opacity:0;transform:translateY(90px) scale(.92)}to{opacity:1;transform:none}}
+@media(max-width:760px){.spot-number{font-size:132px;bottom:138px}.spot-front{width:64%;height:58%}}
