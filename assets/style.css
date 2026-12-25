@@ -368,3 +368,8 @@ footer{background:var(--ink);color:#f0e6d2}
 .topbar .lang-switch a.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .top-strip .lang-switch button{color:#f0e6d2;border-color:#5a4a38}
 .top-strip .lang-switch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* language strip — cream like header */
+.top-strip{background:#f7efdd;color:var(--ink);border-bottom:1px solid var(--line)}
+.top-strip .lang-switch button{color:var(--ink);border-color:#c9b896;background:transparent}
+.top-strip .lang-switch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
