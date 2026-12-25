@@ -14,3 +14,14 @@ function toggleAdminFields() {
   if (poll) poll.hidden = (k !== 'poll');
 }
 document.addEventListener('DOMContentLoaded', toggleAdminFields);
+
+// Mobile menu toggle (PHP site header).
+document.addEventListener('DOMContentLoaded', function () {
+  var btn = document.querySelector('.menu-btn');
+  var nav = document.getElementById('main-nav');
+  if (!btn || !nav) return;
+  btn.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+});
