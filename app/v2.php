@@ -53,6 +53,7 @@ function ensure_v2(PDO $pdo): void {
     "CREATE TABLE IF NOT EXISTS merchandise (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(180) NOT NULL, price DECIMAL(12,2) NOT NULL DEFAULT 0, description TEXT NULL, image_path VARCHAR(255) NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS activity_logs (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id BIGINT UNSIGNED NULL, action VARCHAR(120) NOT NULL, detail VARCHAR(500) NULL, ip VARCHAR(64) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_log_created(created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS login_attempts (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, ip VARCHAR(64) NULL, success TINYINT(1) NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_attempt_email(email,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS advertisements (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, title VARCHAR(180) NOT NULL, image_path VARCHAR(255) NULL, link_url VARCHAR(255) NULL, placement VARCHAR(40) NOT NULL DEFAULT 'home', is_active TINYINT(1) NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS reports (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, target_type VARCHAR(40) NOT NULL, target_id BIGINT UNSIGNED NOT NULL, reason VARCHAR(500) NOT NULL, status ENUM('open','resolved') NOT NULL DEFAULT 'open', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     ];
     foreach ($tables as $sql) { try { $pdo->exec($sql); } catch (Throwable $e) {} }
@@ -63,6 +64,7 @@ function ensure_v2(PDO $pdo): void {
         ['players','assists',"INT NOT NULL DEFAULT 0"], ['players','appearances',"INT NOT NULL DEFAULT 0"],
         ['players','is_starting',"TINYINT(1) NOT NULL DEFAULT 0"],
         ['matches','report',"TEXT NULL"], ['matches','season',"VARCHAR(40) NULL"],
+        ['posts','image_path',"VARCHAR(255) NULL"],
     ];
     foreach ($cols as [$table,$col,$def]) {
         try {

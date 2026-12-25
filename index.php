@@ -142,8 +142,23 @@ if ($path==='admin-save' && is_post()) {
  } else {
   if($body==='') { flash('error','Body text is required for news and events.'); redirect('admin'); }
   $type=$kind==='event'?'event':'news'; $slug=slugify($title).'-'.bin2hex(random_bytes(2));
-  $q=$pdo->prepare("INSERT INTO posts(title,slug,body,type,status,event_date,created_by) VALUES(?,?,?,?,?,?,?)");
-  $q->execute([$title,$slug,$body,$type,'published',$type==='event'?$dt($_POST['event_date']??null):null,user()['id']]);
+  $imagePath=null;
+  if (!empty($_FILES['photo']['tmp_name']) && ($_FILES['photo']['error']??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_OK) {
+   if (($_FILES['photo']['size']??0) > 8*1024*1024) { flash('error','Photo must be under 8MB.'); redirect('admin?page='.($type==='event'?'events':'news')); }
+   $mime=mime_content_type($_FILES['photo']['tmp_name']);
+   $ext=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime] ?? null;
+   if (!$ext) { flash('error','Photo must be JPG, PNG or WebP.'); redirect('admin?page='.($type==='event'?'events':'news')); }
+   $dir=BASE_PATH.'/uploads/posts'; if (!is_dir($dir)) mkdir($dir,0755,true);
+   $file=$type.'-'.bin2hex(random_bytes(6)).'.'.$ext;
+   if (move_uploaded_file($_FILES['photo']['tmp_name'],$dir.'/'.$file)) $imagePath='uploads/posts/'.$file;
+  }
+  try {
+   $q=$pdo->prepare("INSERT INTO posts(title,slug,body,type,status,event_date,created_by,image_path) VALUES(?,?,?,?,?,?,?,?)");
+   $q->execute([$title,$slug,$body,$type,'published',$type==='event'?$dt($_POST['event_date']??null):null,user()['id'],$imagePath]);
+  } catch (Throwable $e) {
+   $q=$pdo->prepare("INSERT INTO posts(title,slug,body,type,status,event_date,created_by) VALUES(?,?,?,?,?,?,?)");
+   $q->execute([$title,$slug,$body,$type,'published',$type==='event'?$dt($_POST['event_date']??null):null,user()['id']]);
+  }
  }
  flash('success','Content saved.'); redirect('admin?page='.(['news'=>'news','event'=>'events','match'=>'matches','poll'=>'polls'][$kind]??'overview'));
 }
@@ -387,6 +402,25 @@ if ($path==='admin-v2' && is_post()) {
   }
   flash('success','Website settings saved.'); redirect('admin?page=settings');
  }
+ if ($action==='ad') { require_can('settings');
+  $imagePath=null;
+  if (!empty($_FILES['photo']['tmp_name']) && ($_FILES['photo']['error']??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_OK) {
+   $mime=mime_content_type($_FILES['photo']['tmp_name']);
+   $ext=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime] ?? null;
+   if ($ext && ($_FILES['photo']['size']??0) <= 8*1024*1024) {
+    $dir=BASE_PATH.'/uploads/ads'; if (!is_dir($dir)) mkdir($dir,0755,true);
+    $file='ad-'.bin2hex(random_bytes(6)).'.'.$ext;
+    if (move_uploaded_file($_FILES['photo']['tmp_name'],$dir.'/'.$file)) $imagePath='uploads/ads/'.$file;
+   }
+  }
+  $q=$pdo->prepare('INSERT INTO advertisements(title,image_path,link_url,placement) VALUES(?,?,?,?)');
+  $q->execute([mb_substr(trim($_POST['title']??''),0,180),$imagePath,mb_substr(trim($_POST['link_url']??''),0,255),in_array($_POST['placement']??'',['home','news','footer'],true)?$_POST['placement']:'home']);
+  flash('success','Advertisement published.'); redirect('admin?page=shop');
+ }
+ if ($action==='ad-toggle') { require_can('settings');
+  $q=$pdo->prepare('UPDATE advertisements SET is_active=1-is_active WHERE id=?'); $q->execute([(int)$_POST['ad_id']]);
+  flash('success','Advertisement updated.'); redirect('admin?page=shop');
+ }
  if ($action==='checkin') { require_can('moderation');
   $q=$pdo->prepare('UPDATE event_registrations SET checked_in_at=NOW() WHERE checkin_code=?'); $q->execute([trim($_POST['checkin_code']??'')]);
   flash($q->rowCount()?'success':'error',$q->rowCount()?'Checked in.':'Check-in code not found.'); redirect('admin?page=moderation');
@@ -424,7 +458,7 @@ $events=rows($pdo,"SELECT * FROM posts WHERE type='event' AND status='published'
 $matches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 5");
 $polls=rows($pdo,"SELECT * FROM polls WHERE status='open' ORDER BY id DESC LIMIT 3");
 $allMatches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 50");
-?><!doctype html><html lang="<?=e(lang())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="<?=e(setting($pdo,'seo_description','Birgunj All Stars Fan Club — one city, one passion, one family.'))?>"><link rel="canonical" href="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url($path==='home'?'':$path))?>"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsOrganization","name":"Birgunj All Stars Fan Club","sport":"Football"}</script><meta property="og:title" content="Birgunj All Stars Fan Club"><meta property="og:description" content="One city. One passion. One family."><meta property="og:type" content="website"><link rel="icon" href="<?=e(url('assets/favicon.svg'))?>" type="image/svg+xml"><title><?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?></title><link rel="stylesheet" href="<?=e(url('assets/style.css?v=26'))?>"></head><body>
+?><!doctype html><html lang="<?=e(lang())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="<?=e(setting($pdo,'seo_description','Birgunj All Stars Fan Club — one city, one passion, one family.'))?>"><link rel="canonical" href="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url($path==='home'?'':$path))?>"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsOrganization","name":"Birgunj All Stars Fan Club","sport":"Football"}</script><meta property="og:title" content="Birgunj All Stars Fan Club"><meta property="og:description" content="One city. One passion. One family."><meta property="og:type" content="website"><link rel="icon" href="<?=e(url('assets/favicon.svg'))?>" type="image/svg+xml"><title><?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?></title><link rel="stylesheet" href="<?=e(url('assets/style.css?v=27'))?>"></head><body>
 <header class="topbar"><a class="brand" href="<?=e(url('home'))?>"><span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span><span>BIRGUNJ <b>ALL STARS</b><small>FAN COMMUNITY</small></span></a><div class="lang-switch" aria-label="Language"><?php foreach(['en'=>'EN','ne'=>'नेपाली','bho'=>'भोजपुरी','mai'=>'मैथिली'] as $code=>$label): ?><a class="<?=lang()===$code?'on':''?>" href="?lang=<?=$code?>"><?=$label?></a><?php endforeach; ?></div><button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button><nav id="main-nav"><a href="<?=e(url('home'))?>"><?=t('home')?></a><a href="<?=e(url('news'))?>"><?=t('news')?></a><a href="<?=e(url('matches'))?>"><?=t('matches')?></a><a href="<?=e(url('squad'))?>">Our squad</a><a href="<?=e(url('events'))?>"><?=t('events')?></a><a href="<?=e(url('community'))?>"><?=t('community')?></a><a href="<?=e(url('forum'))?>">Forum</a><a href="<?=e(url('directory'))?>">Members</a><?php if(user()): ?><a href="<?=e(url(user()['role']==='member'?'dashboard':'admin'))?>"><?=t('dashboard')?></a><?php else: ?><a href="<?=e(url('login'))?>"><?=t('login')?></a><?php endif; ?></nav><div class="nav-actions"><a class="btn small primary" href="<?=e(url(user()?'logout':'login'))?>"><?=user()?t('logout'):t('join')?></a></div></header>
 <?php if($msg=flash('success')): ?><div class="flash success"><?=e($msg)?></div><?php endif; ?><?php if($msg=flash('error')): ?><div class="flash"><?=e($msg)?></div><?php endif; ?>
 <main>
@@ -437,8 +471,8 @@ $allMatches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-
 <section class="section"><div class="section-head"><div><span class="eyebrow">MEET OFFLINE</span><h2><?=t('upcoming_events')?></h2></div></div><div class="cards"><?php foreach($events as $ev): ?><article class="content-card"><span class="tag">COMMUNITY EVENT</span><h3><?=e($ev['title'])?></h3><p><?=e(excerpt(strip_tags($ev['body'])))?></p><small><?=e($ev['event_date']?date('d M Y, H:i',strtotime($ev['event_date'])):'Date to be announced')?></small></article><?php endforeach; if(!$events): ?><p class="muted"><?=t('no_items')?></p><?php endif; ?></div></section>
 <?php elseif($path==='squad'): ?><section class="page-hero"><span class="eyebrow">OUR SQUAD</span><h1>The All Stars squad</h1><p>International star power, Birgunj heart. More player cards drop here as signings are confirmed.</p></section><section class="section"><div class="squad-grid"><article class="player-card featured"><span class="pc-stripes" aria-hidden="true"></span><div class="pc-top"><span class="club-logo pc-logo"></span><span class="pc-flag">&#127475;&#127468; NIGERIA</span></div><div class="pc-silhouette" aria-hidden="true">&#9917;</div><div class="pc-info"><p class="pc-role">INTERNATIONAL STAR &middot; FORWARD</p><h2 class="pc-name">AHMED <b>MUSA</b></h2><p class="pc-meta">Nigeria international &middot; Birgunj All Stars</p><div class="pc-banner">NEXT CHAPTER: BIRGUNJ</div></div></article><?php foreach([['GOALKEEPER','&#129508;'],['DEFENCE','&#128737;'],['MIDFIELD','&#127919;']] as [$role,$icon]): ?><article class="player-card soon"><span class="pc-stripes" aria-hidden="true"></span><div class="pc-top"><span class="club-logo pc-logo"></span><span class="pc-flag" style="background:#fff">SOON</span></div><div class="pc-silhouette" aria-hidden="true"><?=$icon?></div><div class="pc-info"><p class="pc-role"><?=$role?></p><h2 class="pc-name">ANNOUNCING <b>SOON</b></h2><p class="pc-meta">Confirmed signing card drops here.</p><div class="pc-banner">GARJI BIRGUNJ &middot; JITI BIRGUNJ</div></div></article><?php endforeach; ?></div><p class="muted" style="margin-top:26px">Player announcements: <a href="https://www.instagram.com/birgunjallstarsfc" target="_blank" rel="noopener"><b>@birgunjallstarsfc</b></a></p></section>
 <?php elseif($path==='about'): ?><section class="page-hero"><span class="eyebrow">WHO WE ARE</span><h1>A fan community rooted in Birgunj.</h1><p>A place for supporters to connect through sport, friendship and Madhesh's rich cultural identity.</p></section><section class="section prose"><h2>Our purpose</h2><p>Bring supporters together, celebrate the city, encourage positive participation and create a welcoming community for fans at home and abroad.</p><div class="notice">This website is an independent supporter-community platform. Do not present it as an official club channel unless written authorization has been obtained.</div><h2>Our values</h2><p>Respect · Inclusion · Local culture · Fair play · Community service</p></section>
-<?php elseif($path==='news' || $path==='events'): $type=$path==='events'?'event':'news'; $items=$pdo->prepare("SELECT * FROM posts WHERE type=? AND status='published' ORDER BY created_at DESC");$items->execute([$type]); ?><section class="page-hero"><span class="eyebrow">COMMUNITY JOURNAL</span><h1><?=e(ucfirst($type))?></h1><p>Stories and updates from the supporter community.</p></section><section class="section"><div class="cards"><?php foreach($items as $item): ?><article class="content-card"><span class="tag"><?=e(strtoupper($type))?></span><h3><?=e($item['title'])?></h3><p><?=e(excerpt(strip_tags($item['body']),220))?></p><small><?=e(date('d M Y',strtotime($item['created_at'])))?></small></article><?php endforeach; ?></div></section>
-<?php elseif(str_starts_with($path,'article/')): $item=$articleItem; ?><section class="section prose"><?php if($item): ?><span class="eyebrow"><?=e(strtoupper($item['type']))?></span><h1><?=e($item['title'])?></h1><p class="muted"><?=e(date('d M Y',strtotime($item['created_at'])))?></p><div><?=nl2br(e($item['body']))?></div>
+<?php elseif($path==='news' || $path==='events'): $type=$path==='events'?'event':'news'; $items=$pdo->prepare("SELECT * FROM posts WHERE type=? AND status='published' ORDER BY created_at DESC");$items->execute([$type]); ?><section class="page-hero"><span class="eyebrow">COMMUNITY JOURNAL</span><h1><?=e(ucfirst($type))?></h1><p>Stories and updates from the supporter community.</p></section><section class="section"><div class="cards"><?php foreach($items as $item): ?><article class="content-card"><?php if(!empty($item['image_path'])): ?><img class="post-card-img" src="<?=e(url($item['image_path']))?>" alt="" loading="lazy"><?php endif; ?><span class="tag"><?=e(strtoupper($type))?></span><h3><?=e($item['title'])?></h3><p><?=e(excerpt(strip_tags($item['body']),220))?></p><small><?=e(date('d M Y',strtotime($item['created_at'])))?></small></article><?php endforeach; ?></div></section>
+<?php elseif(str_starts_with($path,'article/')): $item=$articleItem; ?><section class="section prose"><?php if($item): ?><span class="eyebrow"><?=e(strtoupper($item['type']))?></span><h1><?=e($item['title'])?></h1><p class="muted"><?=e(date('d M Y',strtotime($item['created_at'])))?></p><?php if(!empty($item['image_path'])): ?><p><img class="post-hero-img" src="<?=e(url($item['image_path']))?>" alt="" loading="lazy"></p><?php endif; ?><div><?=nl2br(e($item['body']))?></div>
 <?php if($item['type']==='event'&&user()): ?><form method="post" action="<?=e(url('event-register'))?>"><?=csrf_field()?><input type="hidden" name="post_id" value="<?=$item['id']?>"><button class="btn primary small">Register for this event</button></form><?php endif; ?>
 <h2 style="margin-top:36px">Comments</h2>
 <?php $st=$pdo->prepare("SELECT c.*,u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=? AND c.status='visible' ORDER BY c.id ASC"); $st->execute([$item['id']]); foreach($st->fetchAll() as $c): ?><div class="panel"><b><?=e($c['name'])?></b><p><?=nl2br(e($c['body']))?></p></div><?php endforeach; ?>
@@ -537,13 +571,7 @@ $nav=['overview'=>'Overview','memberships'=>'Membership approval'.($pendingCount
 </div>
 <?php $byType=rows($pdo,"SELECT membership_type,COUNT(*) c FROM membership_applications WHERE status='approved' GROUP BY membership_type"); $maxType=max(1,...array_map(fn($r)=>(int)$r['c'],$byType?:[['c'=>1]])); ?>
 <div class="panel"><h2>Approved members by type</h2><?php foreach($byType as $r): ?><div class="bar-row"><span><?=e($r['membership_type'])?></span><div class="bar"><i style="width:<?=round($r['c']/$maxType*100)?>%"></i></div><b><?=$r['c']?></b></div><?php endforeach; ?><?php if(!$byType): ?><p class="muted">No approved members yet.</p><?php endif; ?></div>
-<div class="panel"><h2>Quick actions</h2>
-<p><a class="btn primary small" href="<?=e(url('admin?page=memberships'))?>">Membership approval</a>
-<a class="btn ghost small" href="<?=e(url('admin?page=players'))?>">Add squad player</a>
-<a class="btn ghost small" href="<?=e(url('admin?page=news'))?>">Publish news</a>
-<a class="btn ghost small" href="<?=e(url('admin?page=settings'))?>">Email / SMTP settings</a></p>
-<p class="muted">Email status: <?=smtp_configured()?'Gmail SMTP connected (birgunjallstarfanclub@gmail.com) — OTP active.':'<b>SMTP not set up yet.</b> Admin &gt; Email / SMTP settings ma Gmail App Password halepachi OTP + card email chalchha.'?></p>
-</div>
+
 
 <?php elseif($page==='memberships'):
 $applications=rows($pdo,"SELECT a.*,u.name,u.email FROM membership_applications a JOIN users u ON u.id=a.user_id WHERE a.status='pending' ORDER BY a.id DESC");
@@ -581,9 +609,9 @@ $playerRows=rows($pdo,"SELECT * FROM players ORDER BY sort_order ASC,id ASC"); ?
 <?php elseif(in_array($page,['news','events','matches','polls'],true)):
 $kind=['news'=>'news','events'=>'event','matches'=>'match','polls'=>'poll'][$page]; ?>
 <div class="panel"><h2><?=e(ucfirst($page))?></h2>
-<form method="post" action="<?=e(url('admin-save'))?>"><?=csrf_field()?><input type="hidden" name="kind" value="<?=$kind?>">
+<form method="post" enctype="multipart/form-data" action="<?=e(url('admin-save'))?>"><?=csrf_field()?><input type="hidden" name="kind" value="<?=$kind?>">
 <label><?= $kind==='match'?'Opponent':($kind==='poll'?'Poll question':'Title') ?><input name="title" required></label>
-<?php if($kind==='news'||$kind==='event'): ?><label>Body<textarea name="body" rows="6"></textarea></label><?php endif; ?>
+<?php if($kind==='news'||$kind==='event'): ?><label>Photo (website ma fit hune gari aafai crop huncha)<input type="file" name="photo" accept="image/*"></label><label>Body<textarea name="body" rows="6"></textarea></label><?php endif; ?>
 <?php if($kind==='event'): ?><label>Event date/time<input type="datetime-local" name="event_date"></label><?php endif; ?>
 <?php if($kind==='match'): ?><label>Competition<input name="competition"></label><label>Venue<input name="venue"></label><label>Kickoff<input type="datetime-local" name="kickoff_at"></label><label>Status<select name="status"><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option></select></label><?php endif; ?>
 <?php if($kind==='poll'): ?><label>Option A<input name="option_a"></label><label>Option B<input name="option_b"></label><?php endif; ?>
@@ -615,7 +643,18 @@ $members=rows($pdo,'SELECT id,name,email,role,created_at FROM users ORDER BY id 
 <?php elseif($page==='shop'): ?>
 <div class="panel"><h2>Add sponsor</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="sponsor"><label>Name<input name="name" required></label><label>Website<input name="website"></label><label>Tier<input name="tier" placeholder="Main sponsor"></label><button class="btn primary small">Add sponsor</button></form></div>
 <div class="panel"><h2>Add merchandise</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="merch"><label>Name<input name="name" required></label><label>Price NPR<input type="number" step="0.01" name="price"></label><label>Description<textarea name="description" rows="3"></textarea></label><button class="btn primary small">Add merchandise</button></form></div>
+<div class="panel"><h2>Advertisements</h2><p class="muted">Organization ko ad halne thau. Photo website ma fit hune gari dekhchha.</p>
+<form method="post" enctype="multipart/form-data" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="ad">
+<label>Ad title<input name="title" required placeholder="Organization name"></label>
+<label>Ad photo/banner<input type="file" name="photo" accept="image/*"></label>
+<label>Link (click garda khulne)<input name="link_url" placeholder="https://..."></label>
+<label>Placement<select name="placement"><option value="home">Homepage</option><option value="news">News page</option><option value="footer">Footer</option></select></label>
+<button class="btn primary small">Publish advertisement</button></form>
+<?php foreach(rows($pdo,"SELECT * FROM advertisements ORDER BY id DESC") as $ad): ?><div class="application"><b><?=e($ad['title'])?></b><small><?=e($ad['placement'])?> · <?=$ad['is_active']?'showing':'hidden'?></small>
+<?php if(!empty($ad['image_path'])): ?><p><img src="<?=e(url($ad['image_path']))?>" alt="" style="max-width:320px;width:100%;aspect-ratio:16/6;object-fit:cover;border-radius:12px"></p><?php endif; ?>
+<form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="ad-toggle"><input type="hidden" name="ad_id" value="<?=$ad['id']?>"><button class="btn small ghost"><?=$ad['is_active']?'Hide':'Show'?></button></form></div><?php endforeach; ?></div>
 
+<?php elseif($page==='ads'): redirect('admin?page=shop'); ?>
 <?php elseif($page==='logs'): $logs=rows($pdo,"SELECT l.*,u.name FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 100"); ?>
 <div class="panel"><h2>Activity logs</h2><div class="table-scroll"><table><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th></tr>
 <?php foreach($logs as $l): ?><tr><td><?=e($l['created_at'])?></td><td><?=e($l['name']??'')?></td><td><?=e($l['action'])?></td><td><?=e($l['detail']??'')?></td></tr><?php endforeach; ?></table></div></div>
@@ -639,4 +678,5 @@ $members=rows($pdo,'SELECT id,name,email,role,created_at FROM users ORDER BY id 
 <?php endif; ?>
 </section>
 <?php else: ?><section class="section"><h1>Page not found</h1><a href="<?=e(url('home'))?>">Return home</a></section><?php endif; ?>
+<?php try{ $adsHome=rows($pdo,"SELECT * FROM advertisements WHERE is_active=1 AND placement='home' ORDER BY id DESC LIMIT 3"); }catch(Throwable $e){ $adsHome=[]; } if($path==='home'&&$adsHome): ?><section class="section ad-section"><?php foreach($adsHome as $ad): ?><a class="ad-banner" href="<?=e($ad['link_url']?:'#')?>" target="_blank" rel="noopener sponsored"><?php if(!empty($ad['image_path'])): ?><img src="<?=e(url($ad['image_path']))?>" alt="<?=e($ad['title'])?>" loading="lazy"><?php else: ?><span><?=e($ad['title'])?></span><?php endif; ?></a><?php endforeach; ?></section><?php endif; ?>
 </main><footer><div class="footer-inner"><div><a class="brand" href="<?=e(url('home'))?>"><span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span><span>BIRGUNJ <b>ALL STARS</b><small>FAN COMMUNITY</small></span></a><p>One city. One passion. One family.<br>Fan club: <a href="https://www.instagram.com/birgunj_as_fc_fanclub" target="_blank" rel="noopener" style="color:#e8cf9a;font-weight:700">@birgunj_as_fc_fanclub &#8599;</a><br>Main club: <a href="https://www.instagram.com/birgunjallstarsfc" target="_blank" rel="noopener" style="color:#e8cf9a;font-weight:700">@birgunjallstarsfc &#8599;</a></p></div><div class="footer-note"><?=e(setting($pdo,'authorization_notice','Independent supporter community.'))?><br>© <?=date('Y')?> Fan Community</div></div></footer><script src="<?=e(url('assets/app.js?v=6'))?>"></script></body></html>
