@@ -1,0 +1,8 @@
+# Live server configuration — never commit database credentials
+config/database.php
+
+# Uploaded files and runtime logs
+uploads/*
+!uploads/.htaccess
+storage/logs/*
+!storage/logs/.gitkeep
