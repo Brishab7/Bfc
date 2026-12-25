@@ -733,3 +733,19 @@ body.admin-page main{padding-top:0}
 @media(max-width:520px){.member-cards{grid-template-columns:1fr}}
 .member-cards{grid-template-columns:1fr;max-width:880px;margin-inline:auto}
 .member-cards .member-card{width:100%}
+/* card full fit + slider controls + news photo fit */
+.member-cards .member-card{aspect-ratio:auto;min-height:0}
+@media(max-width:760px){
+  .member-cards .mc-head{grid-template-columns:64px 1fr 76px}
+  .member-cards .mc-logo{width:64px;height:64px}
+  .member-cards .mc-name1{font-size:30px}.member-cards .mc-name2{font-size:26px}
+  .member-cards .mc-body{grid-template-columns:92px 1fr 84px;gap:10px}
+  .member-cards .mc-photo{width:92px;height:112px}
+  .member-cards .mc-details dt{font-size:9px}
+  .member-cards .mc-details dd{font-size:13px;white-space:normal;overflow:visible;text-overflow:clip}
+  .member-cards .mc-flag{width:84px;height:84px}
+  .member-cards .mc-verify-qr{width:100%;height:100%;object-fit:contain;background:#fff}
+}
+.spot-btn{color:#241103!important;border-color:#e63e00!important;background:#fff!important;font-weight:950}
+.spot-count{color:#241103!important;font-weight:900}
+.post-card-img,.post-hero-img{object-fit:contain!important;background:#160b02}
