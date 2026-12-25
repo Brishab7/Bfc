@@ -1,3 +1,14 @@
+BIRGUNJ ALL STARS FAN CLUB — FULL COMPLETE INSTALL
+==================================================
+1. Server ma naya subdomain/folder banau (example: bfc.brisab.com.np), yo ZIP tyaha extract gara.
+2. Browser ma site khola — setup wizard aafai khulchha (install.php).
+3. Database details hala (hosting ma pahila database + user banako hunu parchha).
+4. Admin email birgunjallstarfanclub@gmail.com pahilai bhareko xa — admin password timle rakha (10+ character).
+5. Gmail App Password xa bhane setup mai hala; chaina bhane pachi Admin > Email/SMTP settings bata hala.
+   (birgunjallstarfanclub@gmail.com > Google Account > Security > 2-Step Verification > App passwords)
+6. Install bhaye paxi install.php DELETE gara.
+7. Sign in: admin email + password, SMTP setup bhaye paxi harek choti email OTP aauchha.
+
 Birgunj All Stars Fan Club — PHP/MySQL install guide
 =====================================================
 
