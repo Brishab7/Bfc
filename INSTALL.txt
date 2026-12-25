@@ -61,3 +61,9 @@ UPDATE (logo + OTP + QR verify + admin pages):
   and approved card emails send from birgunjallstarfanclub@gmail.com.
 - Member card QR (bottom right) opens /verify with member details. Fake card QR shows NOT VERIFIED.
 - Sign in opens first; account nabhaye matra Create account.
+
+2.0 UPGRADE (existing site): overwrite ZIP files, keep config/ untouched.
+New tables/columns are added automatically on first page load; old data stays.
+First admin becomes Super Admin. See TESTING-REPORT-2.0.md and database/migration-v2.sql.
+InfinityFree: create MySQL database in control panel, upload to htdocs, open site,
+run setup, delete install.php.

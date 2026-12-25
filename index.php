@@ -3,6 +3,8 @@ require __DIR__.'/app/bootstrap.php';
 require __DIR__.'/app/mail.php';
 require __DIR__.'/app/card.php';
 require __DIR__.'/app/players.php';
+require __DIR__.'/app/v2.php';
+ensure_v2($pdo);
 verify_csrf();
 $path=trim(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH),'/');
 $base=trim(dirname($_SERVER['SCRIPT_NAME']),'/'); if($base && str_starts_with($path,$base)) $path=trim(substr($path,strlen($base)),'/');
@@ -77,13 +79,13 @@ if ($path==='login' && is_post()) {
  }
  $_SESSION['login_attempts']=(int)($_SESSION['login_attempts']??0)+1;
  if ($_SESSION['login_attempts']>=5) { $_SESSION['login_locked_until']=time()+300; $_SESSION['login_attempts']=0; }
- flash('error','Invalid email or password.');
+ try{$q=$pdo->prepare('INSERT INTO login_attempts(email,ip,success) VALUES(?,?,0)');$q->execute([$email,$_SERVER['REMOTE_ADDR']??'']);}catch(Throwable $e){} flash('error','Invalid email or password.');
 }
 if ($path==='membership' && is_post()) {
  require_login(); ensure_card_columns($pdo);
  $city=mb_substr(trim($_POST['city']??''),0,100); $reason=mb_substr(trim($_POST['reason']??''),0,2000);
  $contactEmail=strtolower(trim($_POST['contact_email']??'')) ?: (user()['email'] ?? '');
- $mtype=in_array($_POST['membership_type']??'', ['Premium Member','Regular Member'], true)?$_POST['membership_type']:'Premium Member';
+ $mtype=in_array($_POST['membership_type']??'', ['General Member','Premium Member','VIP Member','Lifetime Member','Regular Member'], true)?$_POST['membership_type']:'Premium Member';
  if (!filter_var($contactEmail,FILTER_VALIDATE_EMAIL)) { flash('error','Enter a valid email — your member card will be sent there after approval.'); redirect('dashboard'); }
  $q=$pdo->prepare("SELECT COUNT(*) FROM membership_applications WHERE user_id=? AND status='pending'"); $q->execute([user()['id']]);
  if ((int)$q->fetchColumn()>0) { flash('error','You already have a pending membership application.'); redirect('dashboard'); }
@@ -254,9 +256,161 @@ if ($path==='admin-settings' && is_post()) {
  }
  redirect('admin?page=settings');
 }
+if ($path==='sitemap.xml') {
+ header('Content-Type: application/xml; charset=UTF-8');
+ $scheme=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http'; $host=$_SERVER['HTTP_HOST']??'localhost';
+ echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+ foreach(['home','news','matches','squad','events','community','directory','forum','leaderboard','standings','shop'] as $u){
+  echo '<url><loc>'.htmlspecialchars($scheme.'://'.$host.url($u),ENT_XML1).'</loc></url>';
+ }
+ try{ foreach($pdo->query("SELECT slug FROM posts WHERE status='published'") as $r){
+  echo '<url><loc>'.htmlspecialchars($scheme.'://'.$host.url('article/'.$r['slug']),ENT_XML1).'</loc></url>'; } }catch(Throwable $e){}
+ echo '</urlset>'; exit;
+}
+if ($path==='robots.txt') {
+ header('Content-Type: text/plain');
+ $scheme=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http'; $host=$_SERVER['HTTP_HOST']??'localhost';
+ echo "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /dashboard\nSitemap: {$scheme}://{$host}".url('sitemap.xml')."\n"; exit;
+}
+if ($path==='forgot' && is_post()) {
+ $email=strtolower(trim($_POST['email']??''));
+ $q=$pdo->prepare('SELECT id FROM users WHERE email=?'); $q->execute([$email]);
+ if ($q->fetch() && smtp_configured()) { $_SESSION['_pending_reset']=$email; otp_send($email,'reset'); flash('success','Password reset code sent to '.$email.'.'); redirect('reset-password'); }
+ flash('error', smtp_configured() ? 'No account found with that email.' : 'Email service not configured yet. Contact the fan club admin.');
+ redirect('forgot');
+}
+if ($path==='reset-password' && is_post()) {
+ $email=$_SESSION['_pending_reset']??''; $pass=$_POST['password']??'';
+ if (!$email) redirect('forgot');
+ if (strlen($pass)<10) { flash('error','Password must be at least 10 characters.'); redirect('reset-password'); }
+ if (otp_verify($_POST['otp']??'','reset')) {
+  $q=$pdo->prepare('UPDATE users SET password_hash=? WHERE email=?'); $q->execute([password_hash($pass,PASSWORD_DEFAULT),$email]);
+  unset($_SESSION['_pending_reset']); activity_log($pdo,'password_reset',$email);
+  flash('success','Password changed. Sign in with your new password.'); redirect('login');
+ }
+ flash('error','Wrong or expired code.'); redirect('reset-password');
+}
+if ($path==='forum-new' && is_post()) {
+ require_login();
+ $title=mb_substr(trim($_POST['title']??''),0,220); $body=mb_substr(trim($_POST['body']??''),0,5000);
+ if ($title===''||$body==='') { flash('error','Title and message are required.'); redirect('forum'); }
+ $q=$pdo->prepare('INSERT INTO forum_topics(user_id,title,body) VALUES(?,?,?)'); $q->execute([user()['id'],$title,$body]);
+ add_points($pdo,(int)user()['id'],5); flash('success','Discussion posted. +5 fan points.'); redirect('forum');
+}
+if ($path==='forum-reply' && is_post()) {
+ require_login();
+ $tid=(int)($_POST['topic_id']??0); $body=mb_substr(trim($_POST['body']??''),0,3000);
+ if ($tid&&$body!=='') { $q=$pdo->prepare('INSERT INTO forum_replies(topic_id,user_id,body) VALUES(?,?,?)'); $q->execute([$tid,user()['id'],$body]); add_points($pdo,(int)user()['id'],2); }
+ redirect('forum?topic='.$tid);
+}
+if ($path==='comment' && is_post()) {
+ require_login();
+ $pid=(int)($_POST['post_id']??0); $body=mb_substr(trim($_POST['body']??''),0,2000);
+ if ($pid&&$body!=='') { $q=$pdo->prepare('INSERT INTO comments(post_id,user_id,body) VALUES(?,?,?)'); $q->execute([$pid,user()['id'],$body]); add_points($pdo,(int)user()['id'],2); }
+ $q=$pdo->prepare('SELECT slug FROM posts WHERE id=?'); $q->execute([$pid]); $slug=$q->fetchColumn();
+ redirect($slug?'article/'.$slug:'news');
+}
+if ($path==='event-register' && is_post()) {
+ require_login();
+ $pid=(int)($_POST['post_id']??0); $code='EVT-'.strtoupper(bin2hex(random_bytes(4)));
+ try { $q=$pdo->prepare('INSERT INTO event_registrations(post_id,user_id,checkin_code) VALUES(?,?,?)'); $q->execute([$pid,user()['id'],$code]); flash('success','Registered. Your check-in code: '.$code); }
+ catch(Throwable $e){ flash('error','You are already registered for this event.'); }
+ redirect('events');
+}
+if ($path==='profile-edit' && is_post()) {
+ require_login();
+ $name=mb_substr(trim($_POST['name']??''),0,120); $phone=mb_substr(trim($_POST['phone']??''),0,30); $bio=mb_substr(trim($_POST['bio']??''),0,500);
+ if ($name!=='') { $q=$pdo->prepare('UPDATE users SET name=?,phone=?,bio=? WHERE id=?'); $q->execute([$name,$phone,$bio,user()['id']]);
+  $_SESSION['user']['name']=$name; $_SESSION['user']['phone']=$phone; flash('success','Profile updated.'); }
+ redirect('dashboard');
+}
+if ($path==='renew' && is_post()) {
+ require_login(); ensure_card_columns($pdo);
+ $q=$pdo->prepare("SELECT * FROM membership_applications WHERE user_id=? AND status='approved' ORDER BY id DESC LIMIT 1"); $q->execute([user()['id']]); $app=$q->fetch();
+ if ($app) {
+  $base=max(time(), strtotime($app['valid_till']?:'now')); $newValid=date('Y-m-d', strtotime('+1 year',$base));
+  $q=$pdo->prepare("UPDATE membership_applications SET valid_till=?,card_status='active' WHERE id=?"); $q->execute([$newValid,$app['id']]);
+  $q=$pdo->prepare('INSERT INTO membership_history(application_id,action,detail) VALUES(?,?,?)'); $q->execute([$app['id'],'renewed','Valid till '.$newValid]);
+  notify_user($pdo,(int)user()['id'],'Membership renewed','Valid till '.$newValid);
+  flash('success','Membership renewed till '.date('d M Y',strtotime($newValid)).'.');
+ } else flash('error','No approved membership to renew.');
+ redirect('dashboard');
+}
+if ($path==='admin-v2' && is_post()) {
+ require_admin();
+ $action=$_POST['action']??'';
+ if ($action==='role') { require_can('accounts');
+  $role=$_POST['role']??'member'; if (!isset(v2_roles()[$role])) $role='member';
+  $q=$pdo->prepare('UPDATE users SET role=? WHERE id=? AND id<>?'); $q->execute([$role,(int)$_POST['user_id'],user()['id']]);
+  activity_log($pdo,'role_change','user '.$_POST['user_id'].' -> '.$role); flash('success','Role updated.'); redirect('admin?page=accounts');
+ }
+ if ($action==='card-status') { require_can('memberships');
+  $st=in_array($_POST['card_status']??'',['active','expired','suspended','revoked'],true)?$_POST['card_status']:'active';
+  $q=$pdo->prepare('UPDATE membership_applications SET card_status=? WHERE id=?'); $q->execute([$st,(int)$_POST['application_id']]);
+  $q=$pdo->prepare('INSERT INTO membership_history(application_id,action,detail) VALUES(?,?,?)'); $q->execute([(int)$_POST['application_id'],'card_status',$st]);
+  activity_log($pdo,'card_status',$_POST['application_id'].' '.$st); flash('success','Card status updated.'); redirect('admin?page=memberships');
+ }
+ if ($action==='payment') { require_can('memberships');
+  $q=$pdo->prepare('INSERT INTO payments(application_id,user_id,amount,method,reference,status) VALUES(?,?,?,?,?,?)');
+  $q->execute([(int)($_POST['application_id']??0)?:null,(int)($_POST['user_id']??0)?:null,(float)($_POST['amount']??0),mb_substr(trim($_POST['method']??''),0,60),mb_substr(trim($_POST['reference']??''),0,120),'paid']);
+  flash('success','Payment recorded.'); redirect('admin?page=memberships');
+ }
+ if ($action==='standing') { require_can('football');
+  $q=$pdo->prepare('INSERT INTO standings(season,team,played,won,drawn,lost,goals_for,goals_against,points) VALUES(?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE played=VALUES(played),won=VALUES(won),drawn=VALUES(drawn),lost=VALUES(lost),goals_for=VALUES(goals_for),goals_against=VALUES(goals_against),points=VALUES(points)');
+  $q->execute([mb_substr(trim($_POST['season']??''),0,40),mb_substr(trim($_POST['team']??''),0,150),(int)$_POST['played'],(int)$_POST['won'],(int)$_POST['drawn'],(int)$_POST['lost'],(int)$_POST['goals_for'],(int)$_POST['goals_against'],(int)$_POST['points']]);
+  flash('success','Standings saved.'); redirect('admin?page=football');
+ }
+ if ($action==='match-event') { require_can('football');
+  $q=$pdo->prepare('INSERT INTO match_events(match_id,minute,type,player_name,detail) VALUES(?,?,?,?,?)');
+  $q->execute([(int)$_POST['match_id'],(int)($_POST['minute']??0)?:null,in_array($_POST['type']??'',['goal','assist','yellow','red','substitution','note'],true)?$_POST['type']:'note',mb_substr(trim($_POST['player_name']??''),0,120),mb_substr(trim($_POST['detail']??''),0,300)]);
+  flash('success','Match event added.'); redirect('admin?page=football');
+ }
+ if ($action==='sponsor') { require_can('settings');
+  $q=$pdo->prepare('INSERT INTO sponsors(name,website,tier) VALUES(?,?,?)'); $q->execute([mb_substr(trim($_POST['name']??''),0,150),mb_substr(trim($_POST['website']??''),0,255),mb_substr(trim($_POST['tier']??''),0,60)]);
+  flash('success','Sponsor added.'); redirect('admin?page=shop');
+ }
+ if ($action==='merch') { require_can('settings');
+  $q=$pdo->prepare('INSERT INTO merchandise(name,price,description) VALUES(?,?,?)'); $q->execute([mb_substr(trim($_POST['name']??''),0,180),(float)($_POST['price']??0),mb_substr(trim($_POST['description']??''),0,1000)]);
+  flash('success','Merchandise added.'); redirect('admin?page=shop');
+ }
+ if ($action==='moderate') { require_can('moderation');
+  $type=$_POST['target_type']??''; $id=(int)($_POST['target_id']??0);
+  if ($type==='topic') $pdo->prepare("UPDATE forum_topics SET status='hidden' WHERE id=?")->execute([$id]);
+  if ($type==='reply') $pdo->prepare("UPDATE forum_replies SET status='hidden' WHERE id=?")->execute([$id]);
+  if ($type==='comment') $pdo->prepare("UPDATE comments SET status='hidden' WHERE id=?")->execute([$id]);
+  activity_log($pdo,'moderate',$type.' '.$id); flash('success','Content hidden.'); redirect('admin?page=moderation');
+ }
+ if ($action==='seo-settings') { require_can('settings');
+  foreach(['site_name','site_tagline','seo_description','fan_of_month'] as $k){
+   $q=$pdo->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)');
+   $q->execute([$k,mb_substr(trim($_POST[$k]??''),0,500)]);
+  }
+  flash('success','Website settings saved.'); redirect('admin?page=settings');
+ }
+ if ($action==='checkin') { require_can('moderation');
+  $q=$pdo->prepare('UPDATE event_registrations SET checked_in_at=NOW() WHERE checkin_code=?'); $q->execute([trim($_POST['checkin_code']??'')]);
+  flash($q->rowCount()?'success':'error',$q->rowCount()?'Checked in.':'Check-in code not found.'); redirect('admin?page=moderation');
+ }
+ redirect('admin');
+}
+if ($path==='admin-backup') {
+ require_can('settings');
+ header('Content-Type: application/sql'); header('Content-Disposition: attachment; filename="fanclub-backup-'.date('Ymd-His').'.sql"');
+ $tables=$pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+ echo "-- Birgunj All Stars Fan Club backup ".date('c')."\nSET FOREIGN_KEY_CHECKS=0;\n";
+ foreach($tables as $table){
+  $create=$pdo->query("SHOW CREATE TABLE `{$table}`")->fetch();
+  echo "\nDROP TABLE IF EXISTS `{$table}`;\n".array_values($create)[1].";\n";
+  foreach($pdo->query("SELECT * FROM `{$table}`") as $row){
+   $vals=array_map(fn($v)=>$v===null?'NULL':$pdo->quote((string)$v),array_values($row));
+   echo "INSERT INTO `{$table}` VALUES(".implode(',',$vals).");\n";
+  }
+ }
+ echo "SET FOREIGN_KEY_CHECKS=1;\n"; activity_log($pdo,'backup_download'); exit;
+}
 if ($path==='dashboard') require_login();
 if ($path==='admin') require_admin();
-$known=['home','about','news','events','matches','community','squad','register','login','verify-otp','verify','dashboard','admin'];
+$known=['home','about','news','events','matches','community','squad','directory','forum','leaderboard','standings','shop','register','login','forgot','reset-password','verify-otp','verify','dashboard','admin'];
 $articleItem=null;
 if (str_starts_with($path,'article/')) {
  $q=$pdo->prepare("SELECT * FROM posts WHERE slug=? AND status='published'"); $q->execute([substr($path,8)]); $articleItem=$q->fetch() ?: null;
@@ -270,8 +424,8 @@ $events=rows($pdo,"SELECT * FROM posts WHERE type='event' AND status='published'
 $matches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 5");
 $polls=rows($pdo,"SELECT * FROM polls WHERE status='open' ORDER BY id DESC LIMIT 3");
 $allMatches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 50");
-?><!doctype html><html lang="<?=e(lang())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Birgunj fan community — sport, city pride and Madhesh culture."><meta property="og:title" content="Birgunj All Stars Fan Club"><meta property="og:description" content="One city. One passion. One family."><meta property="og:type" content="website"><link rel="icon" href="<?=e(url('assets/favicon.svg'))?>" type="image/svg+xml"><title><?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?></title><link rel="stylesheet" href="<?=e(url('assets/style.css?v=24'))?>"></head><body>
-<header class="topbar"><a class="brand" href="<?=e(url('home'))?>"><span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span><span>BIRGUNJ <b>ALL STARS</b><small>FAN COMMUNITY</small></span></a><div class="lang-switch" aria-label="Language"><?php foreach(['en'=>'EN','ne'=>'नेपाली','bho'=>'भोजपुरी','mai'=>'मैथिली'] as $code=>$label): ?><a class="<?=lang()===$code?'on':''?>" href="?lang=<?=$code?>"><?=$label?></a><?php endforeach; ?></div><button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button><nav id="main-nav"><a href="<?=e(url('home'))?>"><?=t('home')?></a><a href="<?=e(url('news'))?>"><?=t('news')?></a><a href="<?=e(url('matches'))?>"><?=t('matches')?></a><a href="<?=e(url('squad'))?>">Our squad</a><a href="<?=e(url('events'))?>"><?=t('events')?></a><a href="<?=e(url('community'))?>"><?=t('community')?></a><?php if(user()): ?><a href="<?=e(url(user()['role']==='member'?'dashboard':'admin'))?>"><?=t('dashboard')?></a><?php else: ?><a href="<?=e(url('login'))?>"><?=t('login')?></a><?php endif; ?></nav><div class="nav-actions"><a class="btn small primary" href="<?=e(url(user()?'logout':'login'))?>"><?=user()?t('logout'):t('join')?></a></div></header>
+?><!doctype html><html lang="<?=e(lang())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="<?=e(setting($pdo,'seo_description','Birgunj All Stars Fan Club — one city, one passion, one family.'))?>"><link rel="canonical" href="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url($path==='home'?'':$path))?>"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsOrganization","name":"Birgunj All Stars Fan Club","sport":"Football"}</script><meta property="og:title" content="Birgunj All Stars Fan Club"><meta property="og:description" content="One city. One passion. One family."><meta property="og:type" content="website"><link rel="icon" href="<?=e(url('assets/favicon.svg'))?>" type="image/svg+xml"><title><?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?></title><link rel="stylesheet" href="<?=e(url('assets/style.css?v=25'))?>"></head><body>
+<header class="topbar"><a class="brand" href="<?=e(url('home'))?>"><span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span><span>BIRGUNJ <b>ALL STARS</b><small>FAN COMMUNITY</small></span></a><div class="lang-switch" aria-label="Language"><?php foreach(['en'=>'EN','ne'=>'नेपाली','bho'=>'भोजपुरी','mai'=>'मैथिली'] as $code=>$label): ?><a class="<?=lang()===$code?'on':''?>" href="?lang=<?=$code?>"><?=$label?></a><?php endforeach; ?></div><button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button><nav id="main-nav"><a href="<?=e(url('home'))?>"><?=t('home')?></a><a href="<?=e(url('news'))?>"><?=t('news')?></a><a href="<?=e(url('matches'))?>"><?=t('matches')?></a><a href="<?=e(url('squad'))?>">Our squad</a><a href="<?=e(url('events'))?>"><?=t('events')?></a><a href="<?=e(url('community'))?>"><?=t('community')?></a><a href="<?=e(url('forum'))?>">Forum</a><a href="<?=e(url('directory'))?>">Members</a><?php if(user()): ?><a href="<?=e(url(user()['role']==='member'?'dashboard':'admin'))?>"><?=t('dashboard')?></a><?php else: ?><a href="<?=e(url('login'))?>"><?=t('login')?></a><?php endif; ?></nav><div class="nav-actions"><a class="btn small primary" href="<?=e(url(user()?'logout':'login'))?>"><?=user()?t('logout'):t('join')?></a></div></header>
 <?php if($msg=flash('success')): ?><div class="flash success"><?=e($msg)?></div><?php endif; ?><?php if($msg=flash('error')): ?><div class="flash"><?=e($msg)?></div><?php endif; ?>
 <main>
 <?php if($path==='home'): ?>
@@ -284,15 +438,20 @@ $allMatches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-
 <?php elseif($path==='squad'): ?><section class="page-hero"><span class="eyebrow">OUR SQUAD</span><h1>The All Stars squad</h1><p>International star power, Birgunj heart. More player cards drop here as signings are confirmed.</p></section><section class="section"><div class="squad-grid"><article class="player-card featured"><span class="pc-stripes" aria-hidden="true"></span><div class="pc-top"><span class="club-logo pc-logo"></span><span class="pc-flag">&#127475;&#127468; NIGERIA</span></div><div class="pc-silhouette" aria-hidden="true">&#9917;</div><div class="pc-info"><p class="pc-role">INTERNATIONAL STAR &middot; FORWARD</p><h2 class="pc-name">AHMED <b>MUSA</b></h2><p class="pc-meta">Nigeria international &middot; Birgunj All Stars</p><div class="pc-banner">NEXT CHAPTER: BIRGUNJ</div></div></article><?php foreach([['GOALKEEPER','&#129508;'],['DEFENCE','&#128737;'],['MIDFIELD','&#127919;']] as [$role,$icon]): ?><article class="player-card soon"><span class="pc-stripes" aria-hidden="true"></span><div class="pc-top"><span class="club-logo pc-logo"></span><span class="pc-flag" style="background:#fff">SOON</span></div><div class="pc-silhouette" aria-hidden="true"><?=$icon?></div><div class="pc-info"><p class="pc-role"><?=$role?></p><h2 class="pc-name">ANNOUNCING <b>SOON</b></h2><p class="pc-meta">Confirmed signing card drops here.</p><div class="pc-banner">GARJI BIRGUNJ &middot; JITI BIRGUNJ</div></div></article><?php endforeach; ?></div><p class="muted" style="margin-top:26px">Player announcements: <a href="https://www.instagram.com/birgunjallstarsfc" target="_blank" rel="noopener"><b>@birgunjallstarsfc</b></a></p></section>
 <?php elseif($path==='about'): ?><section class="page-hero"><span class="eyebrow">WHO WE ARE</span><h1>A fan community rooted in Birgunj.</h1><p>A place for supporters to connect through sport, friendship and Madhesh's rich cultural identity.</p></section><section class="section prose"><h2>Our purpose</h2><p>Bring supporters together, celebrate the city, encourage positive participation and create a welcoming community for fans at home and abroad.</p><div class="notice">This website is an independent supporter-community platform. Do not present it as an official club channel unless written authorization has been obtained.</div><h2>Our values</h2><p>Respect · Inclusion · Local culture · Fair play · Community service</p></section>
 <?php elseif($path==='news' || $path==='events'): $type=$path==='events'?'event':'news'; $items=$pdo->prepare("SELECT * FROM posts WHERE type=? AND status='published' ORDER BY created_at DESC");$items->execute([$type]); ?><section class="page-hero"><span class="eyebrow">COMMUNITY JOURNAL</span><h1><?=e(ucfirst($type))?></h1><p>Stories and updates from the supporter community.</p></section><section class="section"><div class="cards"><?php foreach($items as $item): ?><article class="content-card"><span class="tag"><?=e(strtoupper($type))?></span><h3><?=e($item['title'])?></h3><p><?=e(excerpt(strip_tags($item['body']),220))?></p><small><?=e(date('d M Y',strtotime($item['created_at'])))?></small></article><?php endforeach; ?></div></section>
-<?php elseif(str_starts_with($path,'article/')): $item=$articleItem; ?><section class="section prose"><?php if($item): ?><span class="eyebrow"><?=e(strtoupper($item['type']))?></span><h1><?=e($item['title'])?></h1><p class="muted"><?=e(date('d M Y',strtotime($item['created_at'])))?></p><div><?=nl2br(e($item['body']))?></div><?php else: ?><h1>Article not found</h1><?php endif; ?></section>
+<?php elseif(str_starts_with($path,'article/')): $item=$articleItem; ?><section class="section prose"><?php if($item): ?><span class="eyebrow"><?=e(strtoupper($item['type']))?></span><h1><?=e($item['title'])?></h1><p class="muted"><?=e(date('d M Y',strtotime($item['created_at'])))?></p><div><?=nl2br(e($item['body']))?></div>
+<?php if($item['type']==='event'&&user()): ?><form method="post" action="<?=e(url('event-register'))?>"><?=csrf_field()?><input type="hidden" name="post_id" value="<?=$item['id']?>"><button class="btn primary small">Register for this event</button></form><?php endif; ?>
+<h2 style="margin-top:36px">Comments</h2>
+<?php $st=$pdo->prepare("SELECT c.*,u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.post_id=? AND c.status='visible' ORDER BY c.id ASC"); $st->execute([$item['id']]); foreach($st->fetchAll() as $c): ?><div class="panel"><b><?=e($c['name'])?></b><p><?=nl2br(e($c['body']))?></p></div><?php endforeach; ?>
+<?php if(user()): ?><form method="post" action="<?=e(url('comment'))?>"><?=csrf_field()?><input type="hidden" name="post_id" value="<?=$item['id']?>"><label>Your comment<textarea name="body" rows="3" required></textarea></label><button class="btn primary small">Post comment</button></form><?php else: ?><p><a href="<?=e(url('login'))?>">Sign in</a> to comment.</p><?php endif; ?>
+<?php else: ?><h1>Article not found</h1><?php endif; ?></section>
 <?php elseif($path==='matches'): ?><section class="page-hero"><span class="eyebrow">MATCH CENTRE</span><h1>Fixtures & predictions</h1><p>Only publish match details after verification by an authorized content manager.</p></section><section class="section"><div class="match-list"><?php foreach($allMatches as $m): ?><div class="match-row"><div><span class="tag"><?=e(strtoupper($m['status']))?></span><h3>Birgunj All Stars <em>vs</em> <?=e($m['opponent'])?></h3><p><?=e($m['competition']?:'')?></p><small><?=e($m['venue']?:'Venue TBA')?> · <?=e($m['kickoff_at']?:'Date TBA')?></small></div><?php if($m['status']==='completed'): ?><strong><?=e((string)$m['home_score'])?> - <?=e((string)$m['away_score'])?></strong><?php elseif(user()): ?><form method="post" action="<?=e(url('prediction'))?>"><?=csrf_field()?><input type="hidden" name="match_id" value="<?=$m['id']?>"><div class="score-input"><input type="number" min="0" max="20" name="home_score" placeholder="Home" required><b>:</b><input type="number" min="0" max="20" name="away_score" placeholder="Away" required></div><button class="btn small primary">Predict</button></form><?php else: ?><a href="<?=e(url('login'))?>">Login to predict</a><?php endif; ?></div><?php endforeach; if(!$allMatches): ?><p class="muted">No verified fixtures published.</p><?php endif; ?></div></section>
 <?php elseif($path==='community'): ?><section class="page-hero"><span class="eyebrow">FAN ZONE</span><h1>Have your say.</h1><p>Participate in community polls. One account, one vote per poll.</p></section><section class="section"><div class="cards"><?php foreach($polls as $poll): ?><article class="content-card"><span class="tag">COMMUNITY POLL</span><h3><?=e($poll['question'])?></h3><?php if(user()): ?><form method="post" action="<?=e(url('poll-vote'))?>"><?=csrf_field()?><input type="hidden" name="poll_id" value="<?=$poll['id']?>"><label class="choice"><input type="radio" name="choice" value="A" checked> <?=e($poll['option_a'])?></label><label class="choice"><input type="radio" name="choice" value="B"> <?=e($poll['option_b'])?></label><button class="btn primary small">Vote</button></form><?php else: ?><p><a href="<?=e(url('login'))?>">Login</a> to vote.</p><?php endif; ?></article><?php endforeach; if(!$polls): ?><p class="muted">No active polls.</p><?php endif; ?></div></section>
 <?php elseif($path==='register'): ?><section class="auth-wrap"><form class="auth-card" method="post"><?=csrf_field()?><span class="eyebrow">JOIN THE COMMUNITY</span><h1>Create your account</h1><label><?=t('name')?><input name="name" required maxlength="120"></label><label><?=t('email')?><input type="email" name="email" required></label><label><?=t('phone')?><input name="phone"></label><label><?=t('password')?><input type="password" name="password" minlength="10" required></label><button class="btn primary">Create account</button><p>Already registered? <a href="<?=e(url('login'))?>">Sign in</a></p></form></section>
-<?php elseif($path==='login'): ?><section class="auth-wrap"><form class="auth-card" method="post"><?=csrf_field()?><span class="eyebrow">MEMBER ACCESS</span><h1>Welcome back.</h1><label><?=t('email')?><input type="email" name="email" required></label><label><?=t('password')?><input type="password" name="password" required></label><button class="btn primary">Sign in</button><p>New here? <a href="<?=e(url('register'))?>">Create an account</a></p></form></section>
+<?php elseif($path==='login'): ?><section class="auth-wrap"><form class="auth-card" method="post"><?=csrf_field()?><span class="eyebrow">MEMBER ACCESS</span><h1>Welcome back.</h1><label><?=t('email')?><input type="email" name="email" required></label><label><?=t('password')?><input type="password" name="password" required></label><button class="btn primary">Sign in</button><p><a href="<?=e(url('forgot'))?>">Forgot password?</a></p><p>New here? <a href="<?=e(url('register'))?>">Create an account</a></p></form></section>
 <?php elseif($path==='verify-otp'): $otpEmail=$_SESSION['_pending_admin']['email']??($_SESSION['_pending_register']['email']??''); ?><section class="auth-wrap"><form class="auth-card" method="post"><?=csrf_field()?><span class="eyebrow">EMAIL VERIFICATION</span><h1>Enter verification code</h1><p class="muted">6-digit code <?=e($otpEmail)?> ma pathako xa. Code 10 minute samma matra chalchha.</p><label>Verification code<input class="otp-input" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><button class="btn primary">Verify</button></form><form method="post" action="<?=e(url('resend-otp'))?>" style="text-align:center;margin-top:14px"><?=csrf_field()?><button class="btn ghost small">Resend code</button></form></section>
 <?php elseif($path==='verify'): ensure_card_columns($pdo); $code=trim($_GET['code']??''); $token=trim($_GET['t']??''); $member=null;
 if($code==='SAMPLE'){ $member=['name'=>'Sample Member','member_code'=>'BAAS-SAMPLE','membership_type'=>'Premium Member','valid_till'=>date('Y-m-d',strtotime('+1 year')),'city'=>'Birgunj, Nepal','photo_path'=>null]; }
-elseif($code!==''&&$token!==''){ $q=$pdo->prepare("SELECT a.*,u.name FROM membership_applications a JOIN users u ON u.id=a.user_id WHERE a.member_code=? AND a.status='approved'"); $q->execute([$code]); $row=$q->fetch(); if($row&&!empty($row['verify_token'])&&hash_equals($row['verify_token'],$token)) $member=$row; } ?>
+elseif($code!==''&&$token!==''){ $q=$pdo->prepare("SELECT a.*,u.name FROM membership_applications a JOIN users u ON u.id=a.user_id WHERE a.member_code=? AND a.status='approved'"); $q->execute([$code]); $row=$q->fetch(); if($row&&!empty($row['verify_token'])&&hash_equals($row['verify_token'],$token)&&($row['card_status']??'active')==='active'&&(!$row['valid_till']||strtotime($row['valid_till'])>=strtotime('today'))) $member=$row; } ?>
 <section class="section"><div class="verify-card"><span class="club-logo" style="width:84px;height:84px" role="img" aria-label="Birgunj All Stars Fan Club logo"></span>
 <?php if($member): ?><p class="verify-ok">&#10003; GENUINE MEMBER</p>
 <?php if(!empty($member['photo_path'])): ?><p><img src="<?=e(url($member['photo_path']))?>" alt=""></p><?php endif; ?>
@@ -301,14 +460,69 @@ elseif($code!==''&&$token!==''){ $q=$pdo->prepare("SELECT a.*,u.name FROM member
 <p class="muted">Yo card Birgunj All Stars Fan Club ko official website bata verify bhayo.</p>
 <?php else: ?><p class="verify-bad">&#10007; CARD NOT VERIFIED</p><h1>Yo card genuine hoina</h1><p class="muted">Yo QR hamro website ko kunai approved member sanga mildaina. Card fake huna sakchha.</p><?php endif; ?>
 <p><a class="btn primary small" href="<?=e(url('home'))?>">Fan club homepage</a></p></div></section>
-<?php elseif($path==='dashboard'): require_login(); ensure_card_columns($pdo); $q=$pdo->prepare('SELECT * FROM membership_applications WHERE user_id=? ORDER BY id DESC');$q->execute([user()['id']]);$apps=$q->fetchAll(); $approved=null; foreach($apps as $a){ if($a['status']==='approved'){ $approved=$a; break; } } ?><section class="page-hero"><span class="eyebrow">MEMBER SPACE</span><h1><?=t('welcome')?>, <?=e(user()['name'])?></h1><p>Your supporter account, premium member card and membership applications.</p></section><section class="section"><?php if($approved): ?><div class="dashboard-card"><?=render_member_card(['name'=>user()['name'],'code'=>$approved['member_code']??'','type'=>$approved['membership_type']??'Premium Member','valid'=>!empty($approved['valid_till'])?date('d M Y',strtotime($approved['valid_till'])):'','city'=>$approved['city']??'Birgunj, Nepal','photo_url'=>!empty($approved['photo_path'])?url($approved['photo_path']):null,'verify_url'=>(!empty($approved['member_code'])&&!empty($approved['verify_token']))?member_verify_url($approved['member_code'],$approved['verify_token']):null])?><div class="card-actions"><a class="btn primary small" href="<?=e(url('card-download'))?>">Download card (PNG)</a></div><p class="muted card-hint"><?php if(!empty($approved['card_emailed_at'])): ?>Card photo emailed to <?=e($approved['contact_email']?:user()['email'])?> on <?=e(date('d M Y',strtotime($approved['card_emailed_at'])))?>.<?php else: ?>Approved! Download your card above.<?php endif; ?></p></div><?php endif; ?><div class="dashboard-grid"><div class="panel"><h2>Account</h2><p><?=e(user()['email'])?></p><p>Role: <?=e(user()['role'])?></p><a class="btn ghost" href="<?=e(url('logout'))?>">Sign out</a></div><div class="panel"><h2><?=t('apply_membership')?></h2><p class="muted">Admin approve garepachi premium card ko photo tapai ko email ma aauchha.</p><form method="post" enctype="multipart/form-data" action="<?=e(url('membership'))?>"><?=csrf_field()?><label>Email (card yahi mail ma aauchha)<input type="email" name="contact_email" value="<?=e(user()['email'])?>" required></label><label>City / country<input name="city" placeholder="Birgunj, Nepal"></label><label>Membership type<select name="membership_type"><option>Premium Member</option><option>Regular Member</option></select></label><label>Your photo (card ko lagi)<input type="file" name="photo" accept="image/*"></label><label>Why would you like to join?<textarea name="reason" rows="4"></textarea></label><button class="btn primary">Submit application</button></form><h3>Application history</h3><?php foreach($apps as $a): ?><p>Application #<?=$a['id']?> — <b><?=e($a['status'])?></b><?php if(!empty($a['member_code'])): ?> · <?=e($a['member_code'])?><?php endif; ?></p><?php endforeach; if(!$apps): ?><p class="muted">No application yet.</p><?php endif; ?></div></div></section>
+<?php elseif($path==='directory'): $qstr=trim($_GET['q']??'');
+$sql="SELECT a.*,u.name FROM membership_applications a JOIN users u ON u.id=a.user_id WHERE a.status='approved'";
+$params=[]; if($qstr!==''){ $sql.=" AND (u.name LIKE ? OR a.member_code LIKE ? OR a.city LIKE ?)"; $params=['%'.$qstr.'%','%'.$qstr.'%','%'.$qstr.'%']; }
+$sql.=" ORDER BY u.name ASC LIMIT 100"; $st=$pdo->prepare($sql); $st->execute($params); $dirMembers=$st->fetchAll(); ?>
+<section class="page-hero"><span class="eyebrow">MEMBER DIRECTORY</span><h1>Our members</h1><p>Approved Birgunj All Stars Fan Club members.</p></section>
+<section class="section"><form method="get" class="search-row"><input name="q" value="<?=e($qstr)?>" placeholder="Search name, member ID or city"><button class="btn primary small">Search</button></form>
+<div class="cards"><?php foreach($dirMembers as $m): ?><article class="content-card">
+<?php if(!empty($m['photo_path'])): ?><img src="<?=e(url($m['photo_path']))?>" alt="" loading="lazy" style="width:84px;height:98px;object-fit:cover;border-radius:12px;border:2px solid #ff5a00"><?php endif; ?>
+<h3><?=e($m['name'])?></h3><p><?=e($m['membership_type']??'Premium Member')?> · <?=e($m['member_code']??'')?><br><?=e($m['city']?:'Birgunj, Nepal')?> · <?=e(ucfirst($m['card_status']??'active'))?></p></article><?php endforeach; ?></div>
+<?php if(!$dirMembers): ?><p class="muted">No members found.</p><?php endif; ?></section>
+
+<?php elseif($path==='forum'): $topicId=(int)($_GET['topic']??0); ?>
+<section class="page-hero"><span class="eyebrow">FAN FORUM</span><h1>Fan discussion</h1><p>Match talk, chants, travel plans — sabai yaha.</p></section>
+<section class="section">
+<?php if($topicId): $st=$pdo->prepare("SELECT t.*,u.name FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.id=? AND t.status<>'hidden'"); $st->execute([$topicId]); $topic=$st->fetch(); ?>
+<?php if($topic): ?><div class="panel"><h2><?=e($topic['title'])?></h2><p class="muted">By <?=e($topic['name'])?> · <?=e(date('d M Y',strtotime($topic['created_at'])))?></p><p><?=nl2br(e($topic['body']))?></p></div>
+<?php $st=$pdo->prepare("SELECT r.*,u.name FROM forum_replies r JOIN users u ON u.id=r.user_id WHERE r.topic_id=? AND r.status='visible' ORDER BY r.id ASC"); $st->execute([$topicId]); foreach($st->fetchAll() as $r): ?>
+<div class="panel"><b><?=e($r['name'])?></b><p><?=nl2br(e($r['body']))?></p></div><?php endforeach; ?>
+<?php if(user()): ?><div class="panel"><h3>Reply</h3><form method="post" action="<?=e(url('forum-reply'))?>"><?=csrf_field()?><input type="hidden" name="topic_id" value="<?=$topicId?>"><label>Message<textarea name="body" rows="4" required></textarea></label><button class="btn primary small">Post reply</button></form></div>
+<?php else: ?><p><a href="<?=e(url('login'))?>">Sign in</a> to reply.</p><?php endif; ?>
+<?php else: ?><p class="muted">Discussion not found.</p><?php endif; ?>
+<p><a href="<?=e(url('forum'))?>">&larr; All discussions</a></p>
+<?php else: $topics=rows($pdo,"SELECT t.*,u.name,(SELECT COUNT(*) FROM forum_replies r WHERE r.topic_id=t.id AND r.status='visible') replies FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.status<>'hidden' ORDER BY t.is_pinned DESC,t.id DESC LIMIT 50"); ?>
+<?php if(user()): ?><div class="panel"><h2>Start a discussion</h2><form method="post" action="<?=e(url('forum-new'))?>"><?=csrf_field()?><label>Title<input name="title" required maxlength="220"></label><label>Message<textarea name="body" rows="4" required></textarea></label><button class="btn primary small">Post discussion</button></form></div>
+<?php else: ?><p><a href="<?=e(url('login'))?>">Sign in</a> to start a discussion.</p><?php endif; ?>
+<?php foreach($topics as $t): ?><div class="panel"><h3><a href="<?=e(url('forum?topic='.$t['id']))?>"><?=e($t['title'])?></a></h3><p class="muted">By <?=e($t['name'])?> · <?=$t['replies']?> replies · <?=e(date('d M Y',strtotime($t['created_at'])))?></p></div><?php endforeach; ?>
+<?php if(!$topics): ?><p class="muted">No discussions yet. Pahilo discussion timi suru gara!</p><?php endif; ?>
+<?php endif; ?></section>
+
+<?php elseif($path==='leaderboard'): $fans=rows($pdo,"SELECT name,points FROM users WHERE role='member' ORDER BY points DESC,id ASC LIMIT 50"); $fom=setting($pdo,'fan_of_month',''); ?>
+<section class="page-hero"><span class="eyebrow">FAN LEADERBOARD</span><h1>Top fans</h1><p>Forum, comments ra predictions bata points kamaune.</p></section>
+<section class="section"><?php if($fom): ?><div class="panel"><h2>Fan of the Month</h2><p><b><?=e($fom)?></b></p></div><?php endif; ?>
+<div class="panel"><div class="table-scroll"><table><tr><th>#</th><th>Fan</th><th>Points</th></tr>
+<?php foreach($fans as $i=>$f): ?><tr><td><?=$i+1?></td><td><?=e($f['name'])?></td><td><b><?=(int)$f['points']?></b></td></tr><?php endforeach; ?>
+</table></div><?php if(!$fans): ?><p class="muted">No fan points yet.</p><?php endif; ?></div></section>
+
+<?php elseif($path==='standings'): $table=rows($pdo,"SELECT * FROM standings ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC"); ?>
+<section class="page-hero"><span class="eyebrow">COMPETITION</span><h1>Standings</h1><p>League table, admin bata update huncha.</p></section>
+<section class="section"><div class="panel"><div class="table-scroll"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>Pts</th></tr>
+<?php foreach($table as $i=>$s): ?><tr><td><?=$i+1?></td><td><b><?=e($s['team'])?></b></td><td><?=$s['played']?></td><td><?=$s['won']?></td><td><?=$s['drawn']?></td><td><?=$s['lost']?></td><td><?=$s['goals_for']?></td><td><?=$s['goals_against']?></td><td><b><?=$s['points']?></b></td></tr><?php endforeach; ?>
+</table></div><?php if(!$table): ?><p class="muted">Standings not published yet.</p><?php endif; ?></div></section>
+
+<?php elseif($path==='shop'): $merch=rows($pdo,"SELECT * FROM merchandise WHERE is_active=1 ORDER BY id DESC"); $sponsors=rows($pdo,"SELECT * FROM sponsors WHERE is_active=1 ORDER BY id DESC"); ?>
+<section class="page-hero"><span class="eyebrow">FAN SHOP &amp; SPONSORS</span><h1>Merchandise</h1><p>Fan club merchandise catalogue.</p></section>
+<section class="section"><div class="cards"><?php foreach($merch as $m): ?><article class="content-card"><h3><?=e($m['name'])?></h3><p><b>NPR <?=e(number_format((float)$m['price'],0))?></b></p><p><?=e($m['description']??'')?></p></article><?php endforeach; ?></div>
+<?php if(!$merch): ?><p class="muted">Merchandise coming soon.</p><?php endif; ?>
+<?php if($sponsors): ?><h2 style="margin-top:36px">Our sponsors</h2><div class="cards"><?php foreach($sponsors as $s): ?><article class="content-card"><h3><?=e($s['name'])?></h3><p><?=e($s['tier']??'')?></p><?php if($s['website']): ?><a href="<?=e($s['website'])?>" target="_blank" rel="noopener">Visit</a><?php endif; ?></article><?php endforeach; ?></div><?php endif; ?></section>
+
+<?php elseif($path==='forgot'): ?><section class="auth-wrap"><form class="auth-card" method="post"><?=csrf_field()?><span class="eyebrow">PASSWORD RECOVERY</span><h1>Forgot password?</h1><label>Email<input type="email" name="email" required></label><button class="btn primary">Send reset code</button><p><a href="<?=e(url('login'))?>">Back to sign in</a></p></form></section>
+<?php elseif($path==='reset-password'): ?><section class="auth-wrap"><form class="auth-card" method="post"><?=csrf_field()?><span class="eyebrow">PASSWORD RECOVERY</span><h1>Set new password</h1><label>Verification code<input class="otp-input" name="otp" inputmode="numeric" maxlength="6" required></label><label>New password<input type="password" name="password" minlength="10" required></label><button class="btn primary">Change password</button></form></section>
+<?php elseif($path==='dashboard'): require_login(); ensure_card_columns($pdo); $q=$pdo->prepare('SELECT * FROM membership_applications WHERE user_id=? ORDER BY id DESC');$q->execute([user()['id']]);$apps=$q->fetchAll(); $approved=null; foreach($apps as $a){ if($a['status']==='approved'){ $approved=$a; break; } } ?><section class="page-hero"><span class="eyebrow">MEMBER SPACE</span><h1><?=t('welcome')?>, <?=e(user()['name'])?></h1><p>Your supporter account, premium member card and membership applications.</p></section><section class="section"><?php if($approved): ?><div class="dashboard-card"><?=render_member_card(['name'=>user()['name'],'code'=>$approved['member_code']??'','type'=>$approved['membership_type']??'Premium Member','valid'=>!empty($approved['valid_till'])?date('d M Y',strtotime($approved['valid_till'])):'','city'=>$approved['city']??'Birgunj, Nepal','photo_url'=>!empty($approved['photo_path'])?url($approved['photo_path']):null,'verify_url'=>(!empty($approved['member_code'])&&!empty($approved['verify_token']))?member_verify_url($approved['member_code'],$approved['verify_token']):null])?><div class="card-actions"><a class="btn primary small" href="<?=e(url('card-download'))?>">Download card (PNG)</a></div><p class="muted card-hint"><?php if(!empty($approved['card_emailed_at'])): ?>Card photo emailed to <?=e($approved['contact_email']?:user()['email'])?> on <?=e(date('d M Y',strtotime($approved['card_emailed_at'])))?>.<?php else: ?>Approved! Download your card above.<?php endif; ?></p></div><?php endif; ?><div class="dashboard-grid"><div class="panel"><h2>Account</h2><p><?=e(user()['email'])?></p><p>Role: <?=e(user()['role'])?></p><a class="btn ghost" href="<?=e(url('logout'))?>">Sign out</a>
+<h3 style="margin-top:22px">Edit profile</h3><form method="post" action="<?=e(url('profile-edit'))?>"><?=csrf_field()?><label>Name<input name="name" value="<?=e(user()['name'])?>" required></label><label>Phone<input name="phone" value="<?=e(user()['phone']??'')?>"></label><label>Bio<textarea name="bio" rows="3"><?=e(user()['bio']??'')?></textarea></label><button class="btn primary small">Save profile</button></form>
+<?php if($approved): ?><form method="post" action="<?=e(url('renew'))?>" style="margin-top:14px"><?=csrf_field()?><button class="btn ghost small">Renew membership (+1 year)</button></form><?php endif; ?>
+<h3 style="margin-top:22px">Notifications</h3>
+<?php $st=$pdo->prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 10'); $st->execute([user()['id']]); $notifs=$st->fetchAll(); foreach($notifs as $n): ?><p><b><?=e($n['title'])?></b><br><?=e($n['body']??'')?></p><?php endforeach; if(!$notifs): ?><p class="muted">No notifications.</p><?php endif; ?>
+</div><div class="panel"><h2><?=t('apply_membership')?></h2><p class="muted">Admin approve garepachi premium card ko photo tapai ko email ma aauchha.</p><form method="post" enctype="multipart/form-data" action="<?=e(url('membership'))?>"><?=csrf_field()?><label>Email (card yahi mail ma aauchha)<input type="email" name="contact_email" value="<?=e(user()['email'])?>" required></label><label>City / country<input name="city" placeholder="Birgunj, Nepal"></label><label>Membership type<select name="membership_type"><option>General Member</option><option selected>Premium Member</option><option>VIP Member</option><option>Lifetime Member</option></select></label><label>Your photo (card ko lagi)<input type="file" name="photo" accept="image/*"></label><label>Why would you like to join?<textarea name="reason" rows="4"></textarea></label><button class="btn primary">Submit application</button></form><h3>Application history</h3><?php foreach($apps as $a): ?><p>Application #<?=$a['id']?> — <b><?=e($a['status'])?></b><?php if(!empty($a['member_code'])): ?> · <?=e($a['member_code'])?><?php endif; ?></p><?php endforeach; if(!$apps): ?><p class="muted">No application yet.</p><?php endif; ?></div></div></section>
 <?php elseif($path==='admin'): require_admin(); ensure_card_columns($pdo); ensure_players_table($pdo);
-$page=$_GET['page']??'overview'; if(!in_array($page,['overview','memberships','players','news','events','matches','polls','settings','accounts'],true)) $page='overview';
+$page=$_GET['page']??'overview'; if(!in_array($page,['overview','memberships','players','news','events','matches','polls','football','moderation','shop','accounts','logs','settings'],true)) $page='overview';
 $pendingCount=(int)$pdo->query("SELECT COUNT(*) FROM membership_applications WHERE status='pending'")->fetchColumn();
 $approvedCount=(int)$pdo->query("SELECT COUNT(*) FROM membership_applications WHERE status='approved'")->fetchColumn();
 $memberCount=(int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
 $playerCount=(int)$pdo->query("SELECT COUNT(*) FROM players WHERE is_active=1")->fetchColumn();
-$nav=['overview'=>'Overview','memberships'=>'Membership approval'.($pendingCount?' ('.$pendingCount.')':''),'players'=>'Squad players','news'=>'News','events'=>'Events','matches'=>'Matches','polls'=>'Polls','accounts'=>'Accounts','settings'=>'Email / SMTP settings'];
+$nav=['overview'=>'Overview','memberships'=>'Membership approval'.($pendingCount?' ('.$pendingCount.')':''),'players'=>'Squad players','news'=>'News','events'=>'Events','matches'=>'Matches','polls'=>'Polls','football'=>'Football data','moderation'=>'Moderation','shop'=>'Shop & sponsors','accounts'=>'Accounts & roles','logs'=>'Activity logs','settings'=>'Settings & SEO'];
 ?>
 <section class="page-hero admin-hero"><span class="eyebrow">CONTROL ROOM</span><h1>Admin panel</h1><p>Birgunj All Stars Fan Club — sabai control yaha bata.</p></section>
 <section class="section admin-layout">
@@ -321,6 +535,8 @@ $nav=['overview'=>'Overview','memberships'=>'Membership approval'.($pendingCount
  <div class="stat-card"><b><?=$memberCount?></b><span>Total accounts</span></div>
  <div class="stat-card"><b><?=$playerCount?></b><span>Players showing</span></div>
 </div>
+<?php $byType=rows($pdo,"SELECT membership_type,COUNT(*) c FROM membership_applications WHERE status='approved' GROUP BY membership_type"); $maxType=max(1,...array_map(fn($r)=>(int)$r['c'],$byType?:[['c'=>1]])); ?>
+<div class="panel"><h2>Approved members by type</h2><?php foreach($byType as $r): ?><div class="bar-row"><span><?=e($r['membership_type'])?></span><div class="bar"><i style="width:<?=round($r['c']/$maxType*100)?>%"></i></div><b><?=$r['c']?></b></div><?php endforeach; ?><?php if(!$byType): ?><p class="muted">No approved members yet.</p><?php endif; ?></div>
 <div class="panel"><h2>Quick actions</h2>
 <p><a class="btn primary small" href="<?=e(url('admin?page=memberships'))?>">Membership approval</a>
 <a class="btn ghost small" href="<?=e(url('admin?page=players'))?>">Add squad player</a>
@@ -340,7 +556,10 @@ $approvedApps=rows($pdo,"SELECT a.*,u.name,u.email FROM membership_applications 
 <?php if(!$applications): ?><p class="muted">No pending applications.</p><?php endif; ?></div>
 <div class="panel"><h2>Approved members</h2>
 <?php foreach($approvedApps as $a): ?><div class="application"><b><?=e($a['name'])?></b><small><?=e($a['member_code']??'')?> · <?=e($a['contact_email']?:$a['email'])?><?php if(!empty($a['card_emailed_at'])): ?> · card emailed <?=e(date('d M Y',strtotime($a['card_emailed_at'])))?><?php else: ?> · card email not sent yet<?php endif; ?></small>
-<form method="post" action="<?=e(url('admin-resend-card'))?>"><?=csrf_field()?><input type="hidden" name="application_id" value="<?=$a['id']?>"><button class="btn small ghost">Resend card email</button></form></div><?php endforeach; ?>
+<form method="post" action="<?=e(url('admin-resend-card'))?>"><?=csrf_field()?><input type="hidden" name="application_id" value="<?=$a['id']?>"><button class="btn small ghost">Resend card email</button></form>
+<form method="post" action="<?=e(url('admin-v2'))?>" style="display:inline-flex;gap:6px;margin-top:8px"><?=csrf_field()?><input type="hidden" name="action" value="card-status"><input type="hidden" name="application_id" value="<?=$a['id']?>"><select name="card_status"><?php foreach(['active','expired','suspended','revoked'] as $cs): ?><option <?=(($a['card_status']??'active')===$cs)?'selected':''?>><?=$cs?></option><?php endforeach; ?></select><button class="btn small ghost">Card status</button></form>
+<form method="post" action="<?=e(url('admin-v2'))?>" style="display:inline-flex;gap:6px;margin-top:8px"><?=csrf_field()?><input type="hidden" name="action" value="payment"><input type="hidden" name="application_id" value="<?=$a['id']?>"><input type="hidden" name="user_id" value="<?=$a['user_id']?>"><input name="amount" type="number" step="0.01" placeholder="Amount NPR" style="width:120px"><input name="method" placeholder="Method" style="width:110px"><button class="btn small ghost">Record payment</button></form>
+</div><?php endforeach; ?>
 <?php if(!$approvedApps): ?><p class="muted">No approved members yet.</p><?php endif; ?></div>
 
 <?php elseif($page==='players'):
@@ -373,10 +592,42 @@ $kind=['news'=>'news','events'=>'event','matches'=>'match','polls'=>'poll'][$pag
 <?php elseif($page==='accounts'):
 $members=rows($pdo,'SELECT id,name,email,role,created_at FROM users ORDER BY id DESC LIMIT 100'); ?>
 <div class="panel"><h2>Accounts</h2><div class="table-scroll"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr>
-<?php foreach($members as $m): ?><tr><td><?=e($m['name'])?></td><td><?=e($m['email'])?></td><td><?=e($m['role'])?></td><td><?=e(date('d M Y',strtotime($m['created_at'])))?></td></tr><?php endforeach; ?>
+<?php foreach($members as $m): ?><tr><td><?=e($m['name'])?></td><td><?=e($m['email'])?></td><td><form method="post" action="<?=e(url('admin-v2'))?>" style="display:flex;gap:6px"><?=csrf_field()?><input type="hidden" name="action" value="role"><input type="hidden" name="user_id" value="<?=$m['id']?>"><select name="role"><?php foreach(v2_roles() as $rk=>$rl): ?><option value="<?=$rk?>" <?=$m['role']===$rk?'selected':''?>><?=$rl?></option><?php endforeach; ?></select><button class="btn small ghost">Save</button></form></td><td><?=e(date('d M Y',strtotime($m['created_at'])))?></td></tr><?php endforeach; ?>
 </table></div></div>
 
+<?php elseif($page==='football'): $matchRows=rows($pdo,"SELECT * FROM matches ORDER BY id DESC LIMIT 50"); ?>
+<div class="panel"><h2>Standings</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="standing">
+<label>Season<input name="season" placeholder="2026"></label><label>Team<input name="team" required></label>
+<label>Played<input type="number" name="played" value="0"></label><label>Won<input type="number" name="won" value="0"></label><label>Drawn<input type="number" name="drawn" value="0"></label><label>Lost<input type="number" name="lost" value="0"></label>
+<label>Goals for<input type="number" name="goals_for" value="0"></label><label>Goals against<input type="number" name="goals_against" value="0"></label><label>Points<input type="number" name="points" value="0"></label>
+<button class="btn primary small">Save standings row</button></form></div>
+<div class="panel"><h2>Match timeline event</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="match-event">
+<label>Match<select name="match_id"><?php foreach($matchRows as $mr): ?><option value="<?=$mr['id']?>">Birgunj All Stars vs <?=e($mr['opponent'])?></option><?php endforeach; ?></select></label>
+<label>Minute<input type="number" name="minute"></label><label>Type<select name="type"><option>goal</option><option>assist</option><option>yellow</option><option>red</option><option>substitution</option><option>note</option></select></label>
+<label>Player<input name="player_name"></label><label>Detail<input name="detail"></label>
+<button class="btn primary small">Add event</button></form></div>
+
+<?php elseif($page==='moderation'): $topics=rows($pdo,"SELECT t.*,u.name FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.status<>'hidden' ORDER BY t.id DESC LIMIT 30"); $cmts=rows($pdo,"SELECT c.*,u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.status='visible' ORDER BY c.id DESC LIMIT 30"); ?>
+<div class="panel"><h2>Event check-in</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="checkin"><label>Check-in code<input name="checkin_code" required></label><button class="btn primary small">Check in</button></form></div>
+<div class="panel"><h2>Forum topics</h2><?php foreach($topics as $t): ?><div class="application"><b><?=e($t['title'])?></b><small><?=e($t['name'])?></small><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="moderate"><input type="hidden" name="target_type" value="topic"><input type="hidden" name="target_id" value="<?=$t['id']?>"><button class="btn small danger">Hide</button></form></div><?php endforeach; ?></div>
+<div class="panel"><h2>Comments</h2><?php foreach($cmts as $c): ?><div class="application"><b><?=e($c['name'])?></b><p><?=e($c['body'])?></p><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="moderate"><input type="hidden" name="target_type" value="comment"><input type="hidden" name="target_id" value="<?=$c['id']?>"><button class="btn small danger">Hide</button></form></div><?php endforeach; ?></div>
+
+<?php elseif($page==='shop'): ?>
+<div class="panel"><h2>Add sponsor</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="sponsor"><label>Name<input name="name" required></label><label>Website<input name="website"></label><label>Tier<input name="tier" placeholder="Main sponsor"></label><button class="btn primary small">Add sponsor</button></form></div>
+<div class="panel"><h2>Add merchandise</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="merch"><label>Name<input name="name" required></label><label>Price NPR<input type="number" step="0.01" name="price"></label><label>Description<textarea name="description" rows="3"></textarea></label><button class="btn primary small">Add merchandise</button></form></div>
+
+<?php elseif($page==='logs'): $logs=rows($pdo,"SELECT l.*,u.name FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 100"); ?>
+<div class="panel"><h2>Activity logs</h2><div class="table-scroll"><table><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th></tr>
+<?php foreach($logs as $l): ?><tr><td><?=e($l['created_at'])?></td><td><?=e($l['name']??'')?></td><td><?=e($l['action'])?></td><td><?=e($l['detail']??'')?></td></tr><?php endforeach; ?></table></div></div>
+
 <?php elseif($page==='settings'): $mc=mail_config(); ?>
+<div class="panel"><h2>Website &amp; SEO settings</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="seo-settings">
+<label>Site name<input name="site_name" value="<?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?>"></label>
+<label>Tagline<input name="site_tagline" value="<?=e(setting($pdo,'site_tagline',''))?>"></label>
+<label>SEO description<input name="seo_description" value="<?=e(setting($pdo,'seo_description',''))?>"></label>
+<label>Fan of the Month<input name="fan_of_month" value="<?=e(setting($pdo,'fan_of_month',''))?>"></label>
+<button class="btn primary small">Save website settings</button></form>
+<p style="margin-top:16px"><a class="btn ghost small" href="<?=e(url('admin-backup'))?>">Download database backup (SQL)</a></p></div>
 <div class="panel"><h2>Email / Gmail SMTP settings</h2>
 <p class="muted">Card email, member OTP ra admin OTP sabai <b>birgunjallstarfanclub@gmail.com</b> bata janchha. Tesko lagi tyo Gmail ma 2-Step Verification on garera <b>App Password</b> banaunu parchha (Google Account &gt; Security &gt; App passwords). Tyo 16-character password yaha hala — chat ma kahile napathau.</p>
 <p>Status: <?=smtp_configured()?'<b>Gmail SMTP connected. OTP active xa.</b>':'<b>SMTP not set up yet.</b> Setup nagaresamma OTP aaudaina ra card email fail huna sakchha.'?></p>
