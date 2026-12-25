@@ -509,9 +509,11 @@ footer{background:var(--ink);color:#f0e6d2}
 }
 
 /* hamburger three-line menu */
-.menu-btn{display:inline-flex;align-items:center;justify-content:center;width:48px;height:44px;padding:0;border-radius:12px}
+.menu-btn{align-items:center;justify-content:center;width:48px;height:44px;padding:0;border-radius:12px}
+@media(max-width:760px){.menu-btn{display:inline-flex}}
 .burger{display:flex;flex-direction:column;gap:5px}
 .burger i{display:block;width:22px;height:2.5px;border-radius:3px;background:currentColor;transition:transform .2s ease,opacity .2s ease}
 .menu-btn[aria-expanded="true"] .burger i:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
 .menu-btn[aria-expanded="true"] .burger i:nth-child(2){opacity:0}
 .menu-btn[aria-expanded="true"] .burger i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+.pc-photo{position:absolute;inset:70px 0 110px;width:100%;height:calc(100% - 180px);object-fit:cover;object-position:top center}
