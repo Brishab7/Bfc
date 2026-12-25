@@ -749,3 +749,7 @@ body.admin-page main{padding-top:0}
 .spot-btn{color:#241103!important;border-color:#e63e00!important;background:#fff!important;font-weight:950}
 .spot-count{color:#241103!important;font-weight:900}
 .post-card-img,.post-hero-img{object-fit:contain!important;background:#160b02}
+.author-line{display:flex;align-items:center;gap:12px}
+.author-line .topic-avatar{flex-basis:44px;height:44px;font-size:18px}
+.author-line small{color:#8a6a44}
+.reply-card{border-left:5px solid #ff5a00}
