@@ -20,7 +20,7 @@ if ($path==='register' && is_post()) {
  else {
   $q=$pdo->prepare('SELECT id FROM users WHERE email=?'); $q->execute([$email]);
   if ($q->fetch()) { flash('error','This email already has an account. Please sign in.'); redirect('login'); }
-  if (smtp_configured() && setting($pdo,'otp_enabled','0')==='1') {
+  if (smtp_configured() && setting($pdo,'otp_register','1')==='1') {
    $_SESSION['_pending_register']=['name'=>$name,'email'=>$email,'phone'=>$phone,'password_hash'=>password_hash($pass,PASSWORD_DEFAULT)];
    if (otp_send($email,'register')) { flash('success','Verification code sent to '.$email.'. Enter it to finish creating your account.'); redirect('verify-otp'); }
    flash('error','Could not send verification email. Please try again or contact the fan club.');
@@ -67,7 +67,7 @@ if ($path==='login' && is_post()) {
  if ($lockedUntil>time()) { flash('error','Too many failed attempts. Please wait a few minutes and try again.'); redirect('login'); }
  $q=$pdo->prepare("SELECT * FROM users WHERE email=? AND status='active'"); $q->execute([$email]); $u=$q->fetch();
  if($u && password_verify($pass,$u['password_hash'])) { unset($_SESSION['login_attempts'],$_SESSION['login_locked_until']); unset($u['password_hash']);
-  if ($u['role']!=='member' && smtp_configured() && setting($pdo,'otp_enabled','0')==='1') {
+  if ($u['role']!=='member' && smtp_configured() && setting($pdo,'otp_admin','0')==='1') {
    $_SESSION['_pending_admin']=$u;
    if (otp_send($u['email'],'admin')) { flash('success','Admin verification code sent to '.$u['email'].'. Enter it to open the admin panel.'); redirect('verify-otp'); }
    unset($_SESSION['_pending_admin']); flash('error','Could not send admin verification email. Check Gmail SMTP settings.');
@@ -401,7 +401,7 @@ if ($path==='admin-v2' && is_post()) {
   activity_log($pdo,'moderate',$type.' '.$id); flash('success','Content hidden.'); redirect('admin?page=moderation');
  }
  if ($action==='seo-settings') { require_can('settings');
-  foreach(['site_name','site_tagline','seo_description','fan_of_month','otp_enabled'] as $k){
+  foreach(['site_name','site_tagline','seo_description','fan_of_month','otp_register','otp_admin'] as $k){
    $q=$pdo->prepare('INSERT INTO settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)');
    $q->execute([$k,mb_substr(trim($_POST[$k]??''),0,500)]);
   }
@@ -756,13 +756,14 @@ $members=rows($pdo,'SELECT id,name,email,role,created_at FROM users ORDER BY id 
 <label>Site name<input name="site_name" value="<?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?>"></label>
 <label>Tagline<input name="site_tagline" value="<?=e(setting($pdo,'site_tagline',''))?>"></label>
 <label>SEO description<input name="seo_description" value="<?=e(setting($pdo,'seo_description',''))?>"></label>
-<label>OTP verification (admin login + new member)<select name="otp_enabled"><option value="0" <?=setting($pdo,'otp_enabled','0')!=='1'?'selected':''?>>Off — testing phase</option><option value="1" <?=setting($pdo,'otp_enabled','0')==='1'?'selected':''?>>On — OTP magchha</option></select></label>
+<label>OTP — naya user register garda<select name="otp_register"><option value="1" <?=setting($pdo,'otp_register','1')==='1'?'selected':''?>>On — OTP magchha</option><option value="0" <?=setting($pdo,'otp_register','1')!=='1'?'selected':''?>>Off</option></select></label>
+<label>OTP — admin login garda harek choti<select name="otp_admin"><option value="0" <?=setting($pdo,'otp_admin','0')!=='1'?'selected':''?>>Off — sidhai panel khulchha</option><option value="1" <?=setting($pdo,'otp_admin','0')==='1'?'selected':''?>>On — harek choti OTP</option></select></label>
 <label>Fan of the Month<input name="fan_of_month" value="<?=e(setting($pdo,'fan_of_month',''))?>"></label>
 <button class="btn primary small">Save website settings</button></form>
 <p style="margin-top:16px"><a class="btn ghost small" href="<?=e(url('admin-backup'))?>">Download database backup (SQL)</a></p></div>
 <div class="panel"><h2>Email / Gmail SMTP settings</h2>
 <p class="muted">Card email, member OTP ra admin OTP sabai <b>birgunjallstarfanclub@gmail.com</b> bata janchha. Tesko lagi tyo Gmail ma 2-Step Verification on garera <b>App Password</b> banaunu parchha (Google Account &gt; Security &gt; App passwords). Tyo 16-character password yaha hala — chat ma kahile napathau.</p>
-<p>Status: <?=smtp_configured()?setting($pdo,'otp_enabled','0')==='1'?'<b>Gmail SMTP connected. OTP active xa.</b>':'<b>Gmail SMTP connected. OTP aile OFF xa (testing).</b>':'<b>SMTP not set up yet.</b> Setup nagaresamma OTP aaudaina ra card email fail huna sakchha.'?></p>
+<p>Status: <?=smtp_configured()?'<b>Gmail SMTP connected.</b>':'<b>SMTP not set up yet.</b> Setup nagaresamma OTP aaudaina ra card email fail huna sakchha.'?></p>
 <form method="post" action="<?=e(url('admin-settings'))?>"><?=csrf_field()?>
 <label>Gmail address<input name="smtp_user" value="<?=e($mc['smtp_user'])?>"></label>
 <label>Gmail App Password (khali chhode puranai baschha)<input type="password" name="smtp_pass" placeholder="xxxx xxxx xxxx xxxx" autocomplete="new-password"></label>
