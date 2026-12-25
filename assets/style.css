@@ -212,7 +212,7 @@ button{font:inherit}
 .mc-city span{font-size:1.7cqw;color:#f2c66d;white-space:nowrap}
 .mc-city b{color:#fff;font-weight:650}
 .mc-banner{position:relative;z-index:2;background:linear-gradient(90deg,#c23e00,#ff5a00,#c23e00);color:#ffffff;font-weight:900;letter-spacing:.13em;
-  text-align:center;padding:1.25cqw .8cqw;font-size:1.8cqw;white-space:nowrap;clip-path:polygon(2cqw 0,100% 0,calc(100% - 2cqw) 100%,0 100%)}
+  text-align:center;padding:1.25cqw 2.2cqw;font-size:1.8cqw;white-space:nowrap;clip-path:polygon(1cqw 0,100% 0,calc(100% - 1cqw) 100%,0 100%)}
 .mc-sign{text-align:center}
 .mc-sig{display:block;font-family:'Brush Script MT','Segoe Script',cursive;font-size:3.75cqw;color:#fff;transform:rotate(-4deg);white-space:nowrap}
 .mc-sign small{color:#e8cf9a;font-size:1.55cqw;letter-spacing:.08em;white-space:nowrap}
@@ -298,3 +298,6 @@ footer{background:var(--ink);color:#f0e6d2}
   .auth-card,.install-card{padding:30px 24px}
   .page-hero{padding:56px 6vw}
 }
+
+.join-cta{padding-top:0}
+.page-hero{padding:64px 6vw 8px;max-width:1240px;margin:auto}

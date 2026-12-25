@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match Centre — Birgunj All Stars Fan Club</title>
+<meta name="description" content="Birgunj All Stars match centre and fan poll.">
+<meta property="og:title" content="Birgunj All Stars Fan Club">
+<meta property="og:description" content="One city. One passion. One family. An independent supporter community from Birgunj, Madhesh.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css?v=11">
+</head>
+<body>
+
+<div class="strip">
+  <span>Birgunj &middot; Madhesh &middot; Nepal</span>
+  <span class="strip-note">Born in Birgunj. Powered by Madhesh.</span>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button type="button" data-lang="en" class="on">EN</button>
+    <button type="button" data-lang="ne">नेपाली</button>
+    <button type="button" data-lang="bho">भोजपुरी</button>
+    <button type="button" data-lang="mai">मैथिली</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="Birgunj All Stars Fan Club home">
+    <span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span>
+    <span>BIRGUNJ <b>ALL STARS</b><small>FAN CLUB &middot; SUPPORTER COMMUNITY</small></span>
+  </a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+  <nav id="main-nav">
+    <a href="index.html#notes" data-i18n="nav_notes">Notes</a>
+    <a href="matches.html" data-i18n="nav_matches">Matches</a>
+    <a href="community.html" data-i18n="nav_meet">Community</a>
+    <a href="matches.html#poll" data-i18n="nav_poll">Fan poll</a>
+    <a href="community.html#about" data-i18n="nav_about">About</a>
+  </nav>
+  <div class="nav-actions">
+    <a class="btn small primary" href="join.html" data-i18n="nav_join">Join the fan club</a>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero"><span class="eyebrow">BIRGUNJ ALL STARS FAN CLUB</span><h1>Match centre</h1><p>Fixtures, predictions and the fan poll — one page, no long scroll.</p></section>
+  <section class="section board-section" id="matches">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">ON THE FIELD</span>
+        <h2 data-i18n="matches_title">Match centre</h2>
+      </div>
+      <p class="section-side">Fixtures are published only after<br>they are verified. No rumours here.</p>
+    </div>
+
+    <div class="board">
+      <div class="board-empty">
+        <p class="board-big">Fixture confirmed bhayepachi<br>yaha aauchha.</p>
+        <p class="muted">No verified fixture is published yet. When the next match is confirmed, the date, venue and prediction game will open right here.</p>
+      </div>
+      <ol class="steps">
+        <li><b>1</b><div><strong>Fixture drops</strong><p>Opponent, venue and kickoff — checked before posting.</p></div></li>
+        <li><b>2</b><div><strong>You predict</strong><p>Members guess the score before kickoff. One prediction each.</p></div></li>
+        <li><b>3</b><div><strong>We gather</strong><p>Meetup point is shared with members before matchday.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- MEET OFFLINE -->
+  <section class="section poll-section" id="poll">
+    <div class="poll-wrap">
+      <div>
+        <span class="eyebrow">FAN ZONE</span>
+        <h2 data-i18n="poll_title">Have your say</h2>
+        <p class="muted">One vote, just for fun. Your vote is counted on this device.</p>
+      </div>
+      <div class="poll-card" id="poll-card">
+        <h3>Matchday ma sabai bhanda ramro kura ke ho?</h3>
+        <div id="poll-options">
+          <button type="button" class="poll-option" data-choice="0">Sathi haru sanga ko mahaul</button>
+          <button type="button" class="poll-option" data-choice="1">Last-minute goal ko excitement</button>
+          <button type="button" class="poll-option" data-choice="2">Birgunj ko khana ra culture</button>
+        </div>
+        <div id="poll-results" hidden></div>
+        <p class="poll-note" id="poll-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LANGUAGES -->
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div>
+      <a class="brand" href="index.html">
+        <span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span>
+        <span>BIRGUNJ <b>ALL STARS</b><small>FAN CLUB</small></span>
+      </a>
+      <p>One city. One passion. One family.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="index.html#notes">Notes</a><a href="matches.html">Matches</a><a href="community.html">Community</a>
+      <a href="matches.html#poll">Fan poll</a><a href="join.html">Join</a>
+      <a href="https://www.instagram.com/birgunj_as_fc_fanclub" target="_blank" rel="noopener">Fan club Instagram &#8599;</a>
+      <a href="https://www.instagram.com/birgunjallstarsfc" target="_blank" rel="noopener">Main club Instagram &#8599;</a>
+    </nav>
+    <div class="footer-note">
+      Independent supporter community. Official affiliation has not been confirmed.<br>
+      &copy; <span id="year"></span> Birgunj All Stars Fan Club &middot; Made with local pride in Birgunj
+    </div>
+  </div>
+</footer>
+
+<script src="assets/site.js?v=5"></script>
+</body>
+</html>
