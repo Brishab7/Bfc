@@ -157,7 +157,7 @@ button{font:inherit}
 .brand .club-logo{width:46px;height:46px;box-shadow:0 6px 16px rgba(255,90,0,.35)}
 .footer-brand .club-logo{width:44px;height:44px}
 .poster-badge .club-logo{width:64px;height:64px}
-.member-card{position:relative;overflow:hidden;max-width:100%;min-width:0;border-radius:3.2cqw;
+.member-card{position:relative;overflow:hidden;max-width:100%;min-width:0;border-radius:3.2cqw;aspect-ratio:1.58;display:flex;flex-direction:column;
   padding:3.2cqw 3.8cqw 2.4cqw;color:#fff;
   background:
     radial-gradient(72cqw 36cqw at 92% 30%,rgba(255,90,0,.34),transparent 62%),
@@ -206,7 +206,7 @@ button{font:inherit}
 .mc-details dd.gold{color:#f2c66d;font-weight:800}
 .mc-flag{align-self:center;transform:rotate(-5deg);background:linear-gradient(160deg,#2b1503,#0d0702);border:1px solid rgba(255,90,0,.55);
   padding:2.2cqw 1.4cqw;text-align:center;font-weight:900;font-size:2.1cqw;line-height:1.35;letter-spacing:.05em;box-shadow:0 2.2cqw 3.9cqw rgba(0,0,0,.5);white-space:nowrap}
-.mc-foot{position:relative;z-index:2;display:grid;grid-template-columns:.95fr 1.18fr .6fr .55fr;gap:2cqw;align-items:end;margin-top:2.2cqw;
+.mc-foot{position:relative;z-index:2;margin-top:auto;display:grid;grid-template-columns:.95fr 1.18fr .6fr .55fr;gap:2cqw;align-items:end;margin-top:2.2cqw;
   border-top:1px solid rgba(217,164,65,.4);padding-top:1.4cqw}
 .mc-skyline{width:100%;max-width:25cqw;height:auto;display:block}
 .mc-city span{font-size:1.7cqw;color:#f2c66d;white-space:nowrap}
@@ -217,7 +217,7 @@ button{font:inherit}
 .mc-sig{display:block;font-family:'Brush Script MT','Segoe Script',cursive;font-size:3.75cqw;color:#fff;transform:rotate(-4deg);white-space:nowrap}
 .mc-sign small{color:#e8cf9a;font-size:1.55cqw;letter-spacing:.08em;white-space:nowrap}
 .mc-qr{text-align:center}
-.mc-qr img{width:8.9cqw;height:8.9cqw;background:#fff;padding:.55cqw;border-radius:1.1cqw;border:.28cqw solid #d9a441}
+.mc-qr img,.mc-qr-img{display:block;margin:auto;width:8.9cqw;height:8.9cqw;aspect-ratio:1;background:#fff url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2031%2031%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20d%3D%22M0%200h31v31H0z%22%2F%3E%3Cpath%20stroke%3D%22%2307142e%22%20d%3D%22M1%201.5h7m1%200h2m4%200h1m2%200h2m3%200h7M1%202.5h1m5%200h1m1%200h1m3%200h3m2%200h3m2%200h1m5%200h1M1%203.5h1m1%200h3m1%200h1m1%200h1m4%200h1m4%200h3m1%200h1m1%200h3m1%200h1M1%204.5h1m1%200h3m1%200h1m2%200h1m2%200h2m1%200h4m3%200h1m1%200h3m1%200h1M1%205.5h1m1%200h3m1%200h1m1%200h1m2%200h2m5%200h2m2%200h1m1%200h3m1%200h1M1%206.5h1m5%200h1m2%200h2m3%200h1m1%200h1m5%200h1m5%200h1M1%207.5h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7M14%208.5h4m1%200h3M1%209.5h1m2%200h7m1%200h1m2%200h1m1%200h2m3%200h1m2%200h1m1%200h3M3%2010.5h1m7%200h1m2%200h3m1%200h3m3%200h2m1%200h2M2%2011.5h1m1%200h6m2%200h2m2%200h4m1%200h3m3%200h1M1%2012.5h5m2%200h1m2%200h2m2%200h1m1%200h2m2%200h1m1%200h4m2%200h1M1%2013.5h1m1%200h1m1%200h3m1%200h4m4%200h1m2%200h1m2%200h1m5%200h1M5%2014.5h2m2%200h2m1%200h1m2%200h5m3%200h7M3%2015.5h2m2%200h1m2%200h1m3%200h3m1%200h1m1%200h6m1%200h1m1%200h1M1%2016.5h2m3%200h1m2%200h1m1%200h3m1%200h2m4%200h3m3%200h1m1%200h1M1%2017.5h1m2%200h1m2%200h4m1%200h1m2%200h1m3%200h3m2%200h1m1%200h1M1%2018.5h1m1%200h1m2%200h1m1%200h2m3%200h2m1%200h1m2%200h3m3%200h1m1%200h2M1%2019.5h3m3%200h1m1%200h2m1%200h2m2%200h2m2%200h1m1%200h3m1%200h1m2%200h1M1%2020.5h5m2%200h1m1%200h4m1%200h2m6%200h1m1%200h3M1%2021.5h2m1%200h1m1%200h2m1%200h3m1%200h3m1%200h1m2%200h9M9%2022.5h1m5%200h2m2%200h1m1%200h1m3%200h2M1%2023.5h7m1%200h3m3%200h3m1%200h3m1%200h1m1%200h2M1%2024.5h1m5%200h1m1%200h1m5%200h2m1%200h4m3%200h1m3%200h1M1%2025.5h1m1%200h3m1%200h1m1%200h1m1%200h2m1%200h2m1%200h1m2%200h7m1%200h1M1%2026.5h1m1%200h3m1%200h1m1%200h1m1%200h2m1%200h1m1%200h1m2%200h2m3%200h1m4%200h1M1%2027.5h1m1%200h3m1%200h1m2%200h4m2%200h1m1%200h1m2%200h1m2%200h2m1%200h3M1%2028.5h1m5%200h1m3%200h1m2%200h4m1%200h1m2%200h2m2%200h2m1%200h1M1%2029.5h7m1%200h1m1%200h3m2%200h1m4%200h1m1%200h3%22%2F%3E%3C%2Fsvg%3E") center/88% no-repeat;border-radius:1.1cqw;border:.28cqw solid #d9a441}
 .mc-qr small{display:block;font-size:1.2cqw;letter-spacing:.12em;font-weight:800;color:#e8cf9a;margin-top:.55cqw;line-height:1.4;white-space:nowrap}
 .card-actions{display:flex;justify-content:center;margin-top:22px}
 .card-hint{text-align:center;margin-top:14px}
