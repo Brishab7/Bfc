@@ -314,13 +314,13 @@ if ($path==='forum-new' && is_post()) {
  require_login();
  $title=mb_substr(trim($_POST['title']??''),0,220); $body=mb_substr(trim($_POST['body']??''),0,5000);
  if ($title===''||$body==='') { flash('error','Title and message are required.'); redirect('forum'); }
- $q=$pdo->prepare('INSERT INTO forum_topics(user_id,title,body) VALUES(?,?,?)'); $q->execute([user()['id'],$title,$body]);
+ $dn=mb_substr(trim($_POST['display_name']??''),0,80)?:user()['name']; $q=$pdo->prepare('INSERT INTO forum_topics(user_id,display_name,title,body) VALUES(?,?,?,?)'); $q->execute([user()['id'],$dn,$title,$body]);
  add_points($pdo,(int)user()['id'],5); flash('success','Discussion posted. +5 fan points.'); redirect('forum');
 }
 if ($path==='forum-reply' && is_post()) {
  require_login();
  $tid=(int)($_POST['topic_id']??0); $body=mb_substr(trim($_POST['body']??''),0,3000);
- if ($tid&&$body!=='') { $q=$pdo->prepare('INSERT INTO forum_replies(topic_id,user_id,body) VALUES(?,?,?)'); $q->execute([$tid,user()['id'],$body]); add_points($pdo,(int)user()['id'],2); }
+ if ($tid&&$body!=='') { $dn=mb_substr(trim($_POST['display_name']??''),0,80)?:user()['name']; $q=$pdo->prepare('INSERT INTO forum_replies(topic_id,user_id,display_name,body) VALUES(?,?,?,?)'); $q->execute([$tid,user()['id'],$dn,$body]); add_points($pdo,(int)user()['id'],2); }
  redirect('forum?topic='.$tid);
 }
 if ($path==='comment' && is_post()) {
@@ -615,16 +615,16 @@ $sql.=" ORDER BY u.name ASC LIMIT 100"; $st=$pdo->prepare($sql); $st->execute($p
 <?php elseif($path==='forum'): $topicId=(int)($_GET['topic']??0); ?>
 <section class="forum-hero"><span class="eyebrow">DISCUSSION</span><h1>Fan <b>discussion</b></h1><p>Match talk, chants, travel plans — sabai yaha. Timro awaz, hamro club.</p><div class="forum-chips"><span>⚽ Match talk</span><span>📣 Chants</span><span>🚌 Away travel</span><span>🏆 Predictions</span></div></section>
 <section class="section">
-<?php if($topicId): $st=$pdo->prepare("SELECT t.*,u.name FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.id=? AND t.status<>'hidden'"); $st->execute([$topicId]); $topic=$st->fetch(); ?>
+<?php if($topicId): $st=$pdo->prepare("SELECT t.*,COALESCE(NULLIF(t.display_name,''),u.name) AS name FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.id=? AND t.status<>'hidden'"); $st->execute([$topicId]); $topic=$st->fetch(); ?>
 <?php if($topic): ?><div class="panel"><h2><?=e($topic['title'])?></h2><p class="author-line"><span class="topic-avatar"><?=e(mb_strtoupper(mb_substr($topic['name'],0,1)))?></span><b><?=e($topic['name'])?></b><small><?=e(date('d M Y',strtotime($topic['created_at'])))?></small></p><p><?=nl2br(e($topic['body']))?></p></div>
-<?php $st=$pdo->prepare("SELECT r.*,u.name FROM forum_replies r JOIN users u ON u.id=r.user_id WHERE r.topic_id=? AND r.status='visible' ORDER BY r.id ASC"); $st->execute([$topicId]); foreach($st->fetchAll() as $r): ?>
+<?php $st=$pdo->prepare("SELECT r.*,COALESCE(NULLIF(r.display_name,''),u.name) AS name FROM forum_replies r JOIN users u ON u.id=r.user_id WHERE r.topic_id=? AND r.status='visible' ORDER BY r.id ASC"); $st->execute([$topicId]); foreach($st->fetchAll() as $r): ?>
 <div class="panel reply-card"><p class="author-line"><span class="topic-avatar"><?=e(mb_strtoupper(mb_substr($r['name'],0,1)))?></span><b><?=e($r['name'])?></b><small><?=e(date('d M Y',strtotime($r['created_at'])))?></small></p><p><?=nl2br(e($r['body']))?></p></div><?php endforeach; ?>
-<?php if(user()): ?><div class="panel reply-box"><h3>Reply</h3><p class="author-line"><span class="topic-avatar"><?=e(mb_strtoupper(mb_substr(user()['name'],0,1)))?></span><b><?=e(user()['name'])?></b></p><form method="post" action="<?=e(url('forum-reply'))?>"><?=csrf_field()?><input type="hidden" name="topic_id" value="<?=$topicId?>"><label>Message<textarea name="body" rows="4" required></textarea></label><button class="btn primary small">Post reply</button></form></div>
+<?php if(user()): ?><div class="panel reply-box"><h3>Reply</h3><p class="author-line"><span class="topic-avatar"><?=e(mb_strtoupper(mb_substr(user()['name'],0,1)))?></span><b><?=e(user()['name'])?></b></p><form method="post" action="<?=e(url('forum-reply'))?>"><?=csrf_field()?><input type="hidden" name="topic_id" value="<?=$topicId?>"><label>Timro naam<input name="display_name" placeholder="Brishab" maxlength="80"></label><label>Message<textarea name="body" rows="4" required></textarea></label><button class="btn primary small">Post reply</button></form></div>
 <?php else: ?><p><a href="<?=e(url('login'))?>">Sign in</a> to reply.</p><?php endif; ?>
 <?php else: ?><p class="muted">Discussion not found.</p><?php endif; ?>
 <p><a href="<?=e(url('forum'))?>">&larr; All discussions</a></p>
-<?php else: $topics=rows($pdo,"SELECT t.*,u.name,(SELECT COUNT(*) FROM forum_replies r WHERE r.topic_id=t.id AND r.status='visible') replies FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.status<>'hidden' ORDER BY t.is_pinned DESC,t.id DESC LIMIT 50"); ?>
-<?php if(user()): ?><div class="panel forum-start"><h2>💬 Start a discussion</h2><form method="post" action="<?=e(url('forum-new'))?>"><?=csrf_field()?><label>Title<input name="title" required maxlength="220"></label><label>Message<textarea name="body" rows="4" required></textarea></label><button class="btn primary small">Post discussion</button></form></div>
+<?php else: $topics=rows($pdo,"SELECT t.*,COALESCE(NULLIF(t.display_name,''),u.name) AS name,(SELECT COUNT(*) FROM forum_replies r WHERE r.topic_id=t.id AND r.status='visible') replies FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.status<>'hidden' ORDER BY t.is_pinned DESC,t.id DESC LIMIT 50"); ?>
+<?php if(user()): ?><div class="panel forum-start"><h2>💬 Start a discussion</h2><form method="post" action="<?=e(url('forum-new'))?>"><?=csrf_field()?><label>Timro naam<input name="display_name" placeholder="Brishab" maxlength="80"></label><label>Title<input name="title" required maxlength="220"></label><label>Message<textarea name="body" rows="4" required></textarea></label><button class="btn primary small">Post discussion</button></form></div>
 <?php else: ?><p><a href="<?=e(url('login'))?>">Sign in</a> to start a discussion.</p><?php endif; ?>
 <?php foreach($topics as $t): ?><a class="topic-card" href="<?=e(url('forum?topic='.$t['id']))?>"><span class="topic-avatar"><?=e(mb_strtoupper(mb_substr($t['name'],0,1)))?></span><span class="topic-main"><b><?=e($t['title'])?></b><small>By <?=e($t['name'])?> · <?=e(date('d M Y',strtotime($t['created_at'])))?></small></span><span class="topic-replies">💬 <?=$t['replies']?></span></a><?php endforeach; ?>
 <?php if(!$topics): ?><p class="muted">No discussions yet. Pahilo discussion timi suru gara!</p><?php endif; ?>
@@ -772,7 +772,7 @@ $members=rows($pdo,'SELECT id,name,email,role,created_at FROM users ORDER BY id 
 <form method="post" action="<?=e(url('admin-v2'))?>" onsubmit="return confirm('Delete garne ho?')"><?=csrf_field()?><input type="hidden" name="action" value="gallery-delete"><input type="hidden" name="id" value="<?=$g['id']?>"><button class="btn small danger">Delete</button></form></figure><?php endforeach; ?></div>
 <?php if(!$galleryItems): ?><p class="muted">Gallery khali xa, pahilo photo hala.</p><?php endif; ?></div>
 
-<?php elseif($page==='moderation'): $topics=rows($pdo,"SELECT t.*,u.name FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.status<>'hidden' ORDER BY t.id DESC LIMIT 30"); $cmts=rows($pdo,"SELECT c.*,u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.status='visible' ORDER BY c.id DESC LIMIT 30"); ?>
+<?php elseif($page==='moderation'): $topics=rows($pdo,"SELECT t.*,COALESCE(NULLIF(t.display_name,''),u.name) AS name FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.status<>'hidden' ORDER BY t.id DESC LIMIT 30"); $cmts=rows($pdo,"SELECT c.*,u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.status='visible' ORDER BY c.id DESC LIMIT 30"); ?>
 <div class="panel"><h2>Event check-in</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="checkin"><label>Check-in code<input name="checkin_code" required></label><button class="btn primary small">Check in</button></form></div>
 <div class="panel"><h2>Forum topics</h2><?php foreach($topics as $t): ?><div class="application"><b><?=e($t['title'])?></b><small><?=e($t['name'])?></small><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="delete-content"><input type="hidden" name="target_type" value="topic"><input type="hidden" name="target_id" value="<?=$t['id']?>"><button class="btn small danger" onclick="return confirm('Delete garne ho?')">Delete</button></form></div><?php endforeach; ?></div>
 <div class="panel"><h2>Comments</h2><?php foreach($cmts as $c): ?><div class="application"><b><?=e($c['name'])?></b><p><?=e($c['body'])?></p><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="delete-content"><input type="hidden" name="target_type" value="comment"><input type="hidden" name="target_id" value="<?=$c['id']?>"><button class="btn small danger" onclick="return confirm('Delete garne ho?')">Delete</button></form></div><?php endforeach; ?></div>
