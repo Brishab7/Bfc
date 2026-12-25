@@ -661,3 +661,9 @@ body.admin-page main{padding-top:0}
 .spot-country{color:#ffb25e}
 .spot-number{font-size:120px;bottom:132px;opacity:.92}
 @media(max-width:760px){.spot-number{font-size:92px;bottom:122px}}
+.spot-player-word{color:#1c0e03}
+.nav-join{background:linear-gradient(90deg,#ff5a00,#ff7a1a)!important;color:#fff!important;
+  padding:10px 18px!important;border-radius:999px;font-weight:900;
+  box-shadow:0 10px 24px rgba(255,90,0,.34)}
+.nav-join:hover{transform:translateY(-1px)}
+.view-more{margin-top:12px}
