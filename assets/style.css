@@ -373,3 +373,8 @@ footer{background:var(--ink);color:#f0e6d2}
 .top-strip{background:#f7efdd;color:var(--ink);border-bottom:1px solid var(--line)}
 .top-strip .lang-switch button{color:var(--ink);border-color:#c9b896;background:transparent}
 .top-strip .lang-switch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.strip{background:#f7efdd;color:var(--ink);border-bottom:1px solid var(--line)}
+.strip-note{color:#7a6748}
+.strip .lang-switch button{color:var(--ink);border-color:#c9b896;background:transparent}
+.strip .lang-switch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
