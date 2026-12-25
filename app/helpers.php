@@ -61,7 +61,7 @@ function render_member_card(array $d): string {
     $city = e($d['city'] ?? 'Birgunj, Nepal');
     $badge = e(strtoupper(trim(str_replace('Member', '', $d['type'] ?? 'Premium'))));
     $qrBox = !empty($d['verify_url'])
-        ? '<img class="mc-verify-qr" src="' . e(qr_image_url($d['verify_url'])) . '" alt="Scan to verify this member card"><small>SCAN TO VERIFY</small>'
+        ? '<img class="mc-verify-qr" src="' . e(qr_image_url($d['verify_url'])) . '" alt="Scan to verify this member card">'
         : '<span>&#9733;<br>BIRGUNJ<br>ALL STARS</span>';
     $photo = !empty($d['photo_url'])
         ? '<img src="' . e($d['photo_url']) . '" alt="">'

@@ -167,7 +167,6 @@ function generate_member_card_png(array $d, string $dest): bool {
         card_text($img, 'BIRGUNJ', $qx+(int)($qs/2), $qy+150, 28, $white, true, true);
         card_text($img, 'ALL STARS', $qx+(int)($qs/2), $qy+188, 28, $white, true, true);
     }
-    card_text($img, 'SCAN TO VERIFY', $qx+(int)($qs/2), $qy+$qs+38, 24, $black, true, true);
 
     // footer
     imageline($img, 70, 852, 1530, 852, $gold);
