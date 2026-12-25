@@ -557,3 +557,6 @@ body.admin-page main{padding-top:0}
 .player-mini b{display:block;margin:10px 0 2px}
 .player-mini small{color:#ffb25e;display:block;margin-bottom:10px}
 .directory-card{text-align:center;background:linear-gradient(165deg,#fff,#fff3df);border:1px solid #ead9bd}
+.post-edit{margin:10px 0}
+.post-edit summary{cursor:pointer;display:inline-block}
+.post-edit form{margin-top:14px}

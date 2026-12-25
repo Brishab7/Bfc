@@ -451,6 +451,26 @@ if ($path==='admin-v2' && is_post()) {
   $q=$pdo->prepare('DELETE FROM merchandise WHERE id=?'); $q->execute([(int)$_POST['merch_id']]);
   flash('success','Merchandise deleted.'); redirect('admin?page=shop');
  }
+ if ($action==='post-edit') { require_can('content');
+  $pid=(int)($_POST['post_id']??0);
+  $title=mb_substr(trim($_POST['title']??''),0,220); $body=trim($_POST['body']??'');
+  if($title===''||$body===''){ flash('error','Title ra body chahinchha.'); redirect('admin?page=news'); }
+  $imagePath=null; $photoMsg='';
+  if (!empty($_FILES['photo']['tmp_name']) && ($_FILES['photo']['error']??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_OK) {
+   $mime=mime_content_type($_FILES['photo']['tmp_name']);
+   $ext=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'][$mime] ?? null;
+   if (!$ext || ($_FILES['photo']['size']??0)>8*1024*1024) $photoMsg=' Tara photo milena (JPG/PNG/WebP, 8MB muni).';
+   else {
+    $dir=BASE_PATH.'/uploads/posts'; if (!is_dir($dir)) mkdir($dir,0755,true);
+    $file='post-'.bin2hex(random_bytes(6)).'.'.$ext;
+    if (move_uploaded_file($_FILES['photo']['tmp_name'],$dir.'/'.$file)) $imagePath='uploads/posts/'.$file;
+    else $photoMsg=' Tara photo upload fail bhayo.';
+   }
+  }
+  if ($imagePath) { $q=$pdo->prepare('UPDATE posts SET title=?,body=?,image_path=? WHERE id=?'); $q->execute([$title,$body,$imagePath,$pid]); }
+  else { $q=$pdo->prepare('UPDATE posts SET title=?,body=? WHERE id=?'); $q->execute([$title,$body,$pid]); }
+  flash($photoMsg?'error':'success','News updated.'.$photoMsg); redirect('admin?page=news');
+ }
  if ($action==='checkin') { require_can('moderation');
   $q=$pdo->prepare('UPDATE event_registrations SET checked_in_at=NOW() WHERE checkin_code=?'); $q->execute([trim($_POST['checkin_code']??'')]);
   flash($q->rowCount()?'success':'error',$q->rowCount()?'Checked in.':'Check-in code not found.'); redirect('admin?page=moderation');
@@ -488,7 +508,7 @@ $events=rows($pdo,"SELECT * FROM posts WHERE type='event' AND status='published'
 $matches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 5");
 $polls=rows($pdo,"SELECT * FROM polls WHERE status='open' ORDER BY id DESC LIMIT 3");
 $allMatches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 50");
-?><!doctype html><html lang="<?=e(lang())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="<?=e(setting($pdo,'seo_description','Birgunj All Stars Fan Club — one city, one passion, one family.'))?>"><link rel="canonical" href="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url($path==='home'?'':$path))?>"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsOrganization","name":"Birgunj All Stars Fan Club","sport":"Football"}</script><meta property="og:title" content="Birgunj All Stars Fan Club"><meta property="og:description" content="One city. One passion. One family."><meta property="og:type" content="website"><meta property="og:image" content="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url('assets/logo.jpg'))?>"><meta property="og:image:alt" content="Birgunj All Stars Fan Club logo"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url('assets/logo.jpg'))?>"><link rel="icon" href="<?=e(url('assets/favicon.svg'))?>" type="image/svg+xml"><title><?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?></title><link rel="stylesheet" href="<?=e(url('assets/style.css?v=32'))?>"></head><body class="<?=$path==='admin'?'admin-page':''?>">
+?><!doctype html><html lang="<?=e(lang())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="<?=e(setting($pdo,'seo_description','Birgunj All Stars Fan Club — one city, one passion, one family.'))?>"><link rel="canonical" href="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url($path==='home'?'':$path))?>"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsOrganization","name":"Birgunj All Stars Fan Club","sport":"Football"}</script><meta property="og:title" content="Birgunj All Stars Fan Club"><meta property="og:description" content="One city. One passion. One family."><meta property="og:type" content="website"><meta property="og:image" content="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url('assets/logo.jpg'))?>"><meta property="og:image:alt" content="Birgunj All Stars Fan Club logo"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url('assets/logo.jpg'))?>"><link rel="icon" href="<?=e(url('assets/favicon.svg'))?>" type="image/svg+xml"><title><?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?></title><link rel="stylesheet" href="<?=e(url('assets/style.css?v=33'))?>"></head><body class="<?=$path==='admin'?'admin-page':''?>">
 <header class="topbar"><a class="brand" href="<?=e(url('home'))?>"><span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span><span>BIRGUNJ <b>ALL STARS</b><small>FAN COMMUNITY</small></span></a><div class="lang-switch" aria-label="Language"><?php foreach(['en'=>'EN','ne'=>'नेपाली','bho'=>'भोजपुरी','mai'=>'मैथिली'] as $code=>$label): ?><a class="<?=lang()===$code?'on':''?>" href="?lang=<?=$code?>"><?=$label?></a><?php endforeach; ?></div><button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button><nav id="main-nav"><a href="<?=e(url('home'))?>"><?=t('home')?></a><a href="<?=e(url('news'))?>"><?=t('news')?></a><a href="<?=e(url('matches'))?>"><?=t('matches')?></a><a href="<?=e(url('squad'))?>">Our squad</a><a href="<?=e(url('events'))?>"><?=t('events')?></a><a href="<?=e(url('community'))?>"><?=t('community')?></a><a href="<?=e(url('forum'))?>">Forum</a><a href="<?=e(url('directory'))?>">Members</a><?php if(user()): ?><a href="<?=e(url('login'))?>"><?=t('dashboard')?></a><?php else: ?><a href="<?=e(url('login'))?>"><?=t('login')?></a><?php endif; ?></nav><div class="nav-actions"><a class="btn small primary" href="<?=e(url(user()?'logout':'login'))?>"><?=user()?t('logout'):t('join')?></a></div></header>
 <?php if($msg=flash('success')): ?><div class="flash success"><?=e($msg)?></div><?php endif; ?><?php if($msg=flash('error')): ?><div class="flash"><?=e($msg)?></div><?php endif; ?>
 <main>
@@ -676,6 +696,12 @@ $kind=['news'=>'news','events'=>'event','matches'=>'match','polls'=>'poll'][$pag
 <div class="panel"><h2>Published <?=e($page)?> — photo halne / ferne</h2>
 <?php foreach($existingPosts as $ep): ?><div class="application"><b><?=e($ep['title'])?></b><small><?=!empty($ep['image_path'])?'photo xa':'photo xaina'?></small>
 <?php if(!empty($ep['image_path'])): ?><p><img src="<?=e(url($ep['image_path']))?>" alt="" style="max-width:320px;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px"></p><?php endif; ?>
+<details class="post-edit"><summary class="btn small ghost">✏️ Edit news</summary>
+<form method="post" enctype="multipart/form-data" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="post-edit"><input type="hidden" name="post_id" value="<?=$ep['id']?>">
+<label>Title<input name="title" value="<?=e($ep['title'])?>" required></label>
+<label>Photo (naya halda purano ferincha)<input type="file" name="photo" accept="image/*"></label>
+<label>Body<textarea name="body" rows="8" required><?=e($ep['body'])?></textarea></label>
+<button class="btn small primary">Save changes</button></form></details>
 <form method="post" enctype="multipart/form-data" action="<?=e(url('admin-v2'))?>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><?=csrf_field()?><input type="hidden" name="action" value="post-photo"><input type="hidden" name="post_id" value="<?=$ep['id']?>"><input type="file" name="photo" accept="image/*" required><button class="btn small primary">Save photo</button></form></div><?php endforeach; ?>
 <?php if(!$existingPosts): ?><p class="muted">Nothing published yet.</p><?php endif; ?></div><?php endif; ?>
 
