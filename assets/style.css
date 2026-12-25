@@ -378,3 +378,20 @@ footer{background:var(--ink);color:#f0e6d2}
 .strip-note{color:#7a6748}
 .strip .lang-switch button{color:var(--ink);border-color:#c9b896;background:transparent}
 .strip .lang-switch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* admin panel + otp + verify */
+.admin-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.admin-nav a{padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-weight:700;font-size:13px}
+.admin-nav a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.stat-card b{font-size:30px;display:block}
+.stat-card span{color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.otp-input{font-size:28px;letter-spacing:.35em;text-align:center;font-weight:800}
+.verify-card{max-width:560px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;text-align:center}
+.verify-card img{width:130px;height:150px;object-fit:cover;border-radius:14px;border:3px solid #ff5a00}
+.verify-ok{color:#137333;font-weight:800;font-size:20px}
+.verify-bad{color:#b3261e;font-weight:800;font-size:20px}
+.mc-verify-qr{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:8px}
+.mc-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;transform:none;padding:6px}
+.mc-flag small{color:#111;font-size:8px;font-weight:800;letter-spacing:.12em}

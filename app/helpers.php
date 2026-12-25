@@ -60,6 +60,9 @@ function render_member_card(array $d): string {
     $valid = e($d['valid'] ?? ('31 Dec ' . (date('Y') + 1)));
     $city = e($d['city'] ?? 'Birgunj, Nepal');
     $badge = e(strtoupper(trim(str_replace('Member', '', $d['type'] ?? 'Premium'))));
+    $qrBox = !empty($d['verify_url'])
+        ? '<img class="mc-verify-qr" src="' . e(qr_image_url($d['verify_url'])) . '" alt="Scan to verify this member card"><small>SCAN TO VERIFY</small>'
+        : '<span>&#9733;<br>BIRGUNJ<br>ALL STARS</span>';
     $photo = !empty($d['photo_url'])
         ? '<img src="' . e($d['photo_url']) . '" alt="">'
         : '<span>&#9917;</span>';
@@ -84,7 +87,7 @@ function render_member_card(array $d): string {
       <div><dt>MEMBERSHIP TYPE</dt><dd class="gold">{$type}</dd></div>
       <div><dt>VALID TILL</dt><dd>{$valid}</dd></div>
     </dl>
-    <div class="mc-flag" aria-hidden="true"><span>&#9733;<br>BIRGUNJ<br>ALL STARS</span></div>
+    <div class="mc-flag">{$qrBox}</div>
   </div>
   <div class="mc-foot">
     <div class="mc-city"><span>&#128205; <b>{$city}</b></span></div>

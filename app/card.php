@@ -69,20 +69,27 @@ function generate_member_card_png(array $d, string $dest): bool {
     for ($i = 0; $i < 5; $i++) imageline($img, -40 + $i * 54, 300, 130 + $i * 54, -30, $orange);
     imagesetthickness($img, 1);
 
-    // crest: orange disc, black ring, gold gate
-    imagefilledellipse($img, 185, 190, 256, 256, $orange);
-    imagefilledellipse($img, 185, 190, 192, 192, $black);
-    imagesetthickness($img, 4); imageellipse($img, 185, 190, 192, 192, $gold);
-    imagesetthickness($img, 2); imageellipse($img, 185, 198, 128, 128, $gold);
-    card_text($img, 'BIRGUNJ', 185, 138, 27, $white, true, true);
-    card_text($img, 'ALL STARS', 185, 270, 24, $white, true, true);
-    imagefilledpolygon($img, [185,160, 216,184, 154,184], $goldL);
-    imagefilledrectangle($img, 166, 184, 204, 204, $goldL);
-    imagefilledpolygon($img, [146,204, 224,204, 236,224, 134,224], $goldL);
-    imagefilledrectangle($img, 138, 224, 158, 262, $goldL);
-    imagefilledrectangle($img, 212, 224, 232, 262, $goldL);
-    imagefilledarc($img, 185, 244, 46, 40, 180, 0, $black, IMG_ARC_PIE);
-    imagefilledrectangle($img, 162, 244, 208, 262, $black);
+    // crest: real fan club logo (assets/logo.jpg), circular crop
+    $logoPath = BASE_PATH . '/assets/logo.jpg';
+    $logo = is_file($logoPath) ? @imagecreatefromjpeg($logoPath) : null;
+    if ($logo) {
+        $size = 262; $lx = 185 - (int)($size/2); $ly = 190 - (int)($size/2);
+        $tmp = imagecreatetruecolor($size, $size);
+        imagecopyresampled($tmp, $logo, 0, 0, 0, 0, $size, $size, imagesx($logo), imagesy($logo));
+        for ($yy = 0; $yy < $size; $yy++) {
+            for ($xx = 0; $xx < $size; $xx++) {
+                $dx = $xx - $size/2; $dy = $yy - $size/2;
+                if ($dx*$dx + $dy*$dy <= ($size/2)*($size/2)) {
+                    imagesetpixel($img, $lx+$xx, $ly+$yy, imagecolorat($tmp, $xx, $yy));
+                }
+            }
+        }
+        imagedestroy($tmp); imagedestroy($logo);
+    } else {
+        imagefilledellipse($img, 185, 190, 256, 256, $orange);
+        card_text($img, 'BIRGUNJ', 185, 185, 30, $white, true, true);
+        card_text($img, 'ALL STARS', 185, 225, 26, $white, true, true);
+    }
 
     // titles
     card_text($img, 'F O O T B A L L   •   P A S S I O N   •   O U R   C I T Y', 800, 92, 23, $goldL, true, true);
@@ -139,13 +146,26 @@ function generate_member_card_png(array $d, string $dest): bool {
         card_text($img, mb_substr((string)$value, 0, 30), 775, $y, 32, $i === 2 ? $orange : $white, $i === 2);
     }
 
-    // flag
-    imagefilledrectangle($img, 1235, 470, 1445, 660, $dark);
-    imagesetthickness($img, 3); imagerectangle($img, 1235, 470, 1445, 660, $orange);
-    imagesetthickness($img, 1);
-    card_text($img, '★', 1340, 535, 34, $white, true, true);
-    card_text($img, 'BIRGUNJ', 1340, 592, 30, $white, true, true);
-    card_text($img, 'ALL STARS', 1340, 640, 30, $white, true, true);
+    // verify QR (bottom right): scan opens member details on the website.
+    // A fake card QR will not match a real member, so it shows not genuine.
+    $qx = 1235; $qy = 455; $qs = 215;
+    imagefilledrectangle($img, $qx-8, $qy-8, $qx+$qs+8, $qy+$qs+52, $white);
+    $qrDrawn = false;
+    if (!empty($d['verify_url'])) {
+        $qrData = @file_get_contents(qr_image_url($d['verify_url'], 430));
+        $qrImg = $qrData ? @imagecreatefromstring($qrData) : null;
+        if ($qrImg) {
+            imagecopyresampled($img, $qrImg, $qx, $qy, 0, 0, $qs, $qs, imagesx($qrImg), imagesy($qrImg));
+            imagedestroy($qrImg); $qrDrawn = true;
+        }
+    }
+    if (!$qrDrawn) {
+        imagefilledrectangle($img, $qx, $qy, $qx+$qs, $qy+$qs, $dark);
+        card_text($img, '★', $qx+(int)($qs/2), $qy+95, 40, $white, true, true);
+        card_text($img, 'BIRGUNJ', $qx+(int)($qs/2), $qy+150, 28, $white, true, true);
+        card_text($img, 'ALL STARS', $qx+(int)($qs/2), $qy+188, 28, $white, true, true);
+    }
+    card_text($img, 'SCAN TO VERIFY', $qx+(int)($qs/2), $qy+$qs+38, 24, $black, true, true);
 
     // footer
     imageline($img, 70, 852, 1530, 852, $gold);
@@ -153,7 +173,7 @@ function generate_member_card_png(array $d, string $dest): bool {
     imagefilledpolygon($img, [585,878, 1060,878, 1032,940, 557,940], $orange);
     card_text($img, 'ONE CLUB • ONE FAMILY', 808, 922, 29, $white, true, true);
     card_text($img, 'Club President', 1215, 922, 24, $goldL, false, true);
-    card_text($img, 'SCAN TO JOIN', 1440, 922, 22, $goldL, true, true);
+    card_text($img, 'GENUINE MEMBER', 1440, 922, 22, $goldL, true, true);
     card_text($img, 'brishab7.github.io/Bfc', 1440, 954, 20, $cream, false, true);
 
     $dir = dirname($dest);
@@ -163,36 +183,19 @@ function generate_member_card_png(array $d, string $dest): bool {
     return (bool)$ok;
 }
 
-/** Email the approved member their card PNG as an attachment. */
+/** Email the approved member their card PNG (Gmail SMTP when configured). */
 function send_member_card_email(string $to, string $name, array $d, ?string $pngPath): bool {
-    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
-    $host = preg_replace('/[^a-z0-9.\-]/i', '', $_SERVER['HTTP_HOST'] ?? 'localhost');
-    $from = 'no-reply@' . ($host ?: 'localhost');
-    $subject = 'Welcome to Birgunj All Stars Fan Club — your member card';
     $bodyText = "Namaste {$name},\n\n"
         . "Congratulations! Your Birgunj All Stars Fan Club membership is approved.\n\n"
         . "Member ID: {$d['code']}\nMembership: {$d['type']}\nValid till: {$d['valid']}\n\n"
         . "Your premium member card photo is attached with this email. "
+        . "The QR code on the card opens your member details on our website, so anyone can verify your card is genuine. "
         . "You can also download it any time from your member dashboard.\n\n"
         . "One Club. One Family.\nBirgunj All Stars Fan Club\n"
         . "Fan club Instagram: https://www.instagram.com/birgunj_as_fc_fanclub\n"
         . "Main club Instagram: https://www.instagram.com/birgunjallstarsfc\n";
-
-    if ($pngPath && is_file($pngPath)) {
-        $boundary = 'bfc_' . bin2hex(random_bytes(12));
-        $headers = "From: Birgunj All Stars Fan Club <{$from}>\r\n"
-            . "MIME-Version: 1.0\r\n"
-            . "Content-Type: multipart/mixed; boundary=\"{$boundary}\"\r\n";
-        $body = "--{$boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n{$bodyText}\r\n"
-            . "--{$boundary}\r\nContent-Type: image/png; name=\"birgunj-all-stars-fan-card.png\"\r\n"
-            . "Content-Transfer-Encoding: base64\r\n"
-            . "Content-Disposition: attachment; filename=\"birgunj-all-stars-fan-card.png\"\r\n\r\n"
-            . chunk_split(base64_encode(file_get_contents($pngPath)))
-            . "--{$boundary}--\r\n";
-        return @mail($to, $subject, $body, $headers);
-    }
-    $headers = "From: Birgunj All Stars Fan Club <{$from}>\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-    return @mail($to, $subject, $bodyText, $headers);
+    return send_site_email($to, 'Welcome to Birgunj All Stars Fan Club — your member card', $bodyText,
+        ($pngPath && is_file($pngPath)) ? $pngPath : null);
 }
 
 /** Add card columns to older installs (safe to call repeatedly). */
@@ -208,6 +211,7 @@ function ensure_card_columns(PDO $pdo): void {
         'valid_till' => "DATE NULL",
         'card_path' => "VARCHAR(255) NULL",
         'card_emailed_at' => "DATETIME NULL",
+        'verify_token' => "VARCHAR(64) NULL",
     ];
     try {
         $existing = $pdo->query("SHOW COLUMNS FROM membership_applications")->fetchAll(PDO::FETCH_COLUMN);

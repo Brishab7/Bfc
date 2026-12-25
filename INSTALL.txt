@@ -41,3 +41,12 @@ Notes
   installer creates it. Never commit it to GitHub.
 - Publish only verified fixtures/news. This is an independent
   supporter community, not an official club channel.
+
+UPDATE (logo + OTP + QR verify + admin pages):
+- Overwrite full code ZIP on the live server. Database/config are NOT in the ZIP, old data stays.
+- Admin > Email / SMTP settings: enter the Gmail App Password for
+  birgunjallstarfanclub@gmail.com (Google Account > Security > 2-Step Verification > App passwords).
+  After saving, admin login asks OTP every time, new members verify email by OTP,
+  and approved card emails send from birgunjallstarfanclub@gmail.com.
+- Member card QR (bottom right) opens /verify with member details. Fake card QR shows NOT VERIFIED.
+- Sign in opens first; account nabhaye matra Create account.
