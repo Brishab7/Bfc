@@ -667,3 +667,17 @@ body.admin-page main{padding-top:0}
   box-shadow:0 10px 24px rgba(255,90,0,.34)}
 .nav-join:hover{transform:translateY(-1px)}
 .view-more{margin-top:12px}
+/* ===== Membership card reveal like player card ===== */
+.hero .member-card{animation:memberReveal 1.2s cubic-bezier(.2,.9,.25,1.12) both, memberFloat 5s 1.4s ease-in-out infinite;
+  position:relative;overflow:hidden}
+.hero .member-card::after{content:"";position:absolute;inset:-40% auto -40% -30%;width:42%;z-index:4;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);
+  transform:skewX(-18deg);animation:memberShine 3.6s 1.2s ease-in-out infinite}
+@keyframes memberReveal{from{opacity:0;transform:translateY(70px) rotate(-5deg) scale(.94)}
+  to{opacity:1;transform:translateY(0) rotate(-1.6deg) scale(1)}}
+@keyframes memberFloat{0%,100%{transform:translateY(0) rotate(-1.6deg)}50%{transform:translateY(-12px) rotate(-.6deg)}}
+@keyframes memberShine{0%{left:-30%}55%,100%{left:120%}}
+@media(max-width:760px){
+  @keyframes memberReveal{from{opacity:0;transform:translateY(50px) scale(.95)}to{opacity:1;transform:none}}
+  @keyframes memberFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+}
