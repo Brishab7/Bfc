@@ -376,3 +376,6 @@ footer{background:var(--ink);color:#f0e6d2}
 .topbar .lang-switch a.on{background:#ff5a00;border-color:#ff5a00;color:#fff}
 .top-strip{background:#000;border-bottom:1px solid rgba(217,164,65,.4)}
 @media(max-width:760px){.topbar nav{border-top-color:rgba(217,164,65,.4)}}
+
+.lang-switch button,.lang-switch a{color:#f5ead6}
+.lang-switch button.on,.lang-switch a.on{color:#fff}
