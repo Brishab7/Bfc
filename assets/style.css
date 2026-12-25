@@ -765,3 +765,4 @@ body.admin-page main{padding-top:0}
 .pc-flag.flag-nepal{background:linear-gradient(135deg,#003893 0 38%,#dc143c 38% 72%,#fff 72%);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .pc-flag.flag-nigeria{background:linear-gradient(90deg,#008751 33%,#fff 33% 66%,#008751 66%);color:#063}
 .pc-flag.flag-india{background:linear-gradient(180deg,#ff9933 33%,#fff 33% 66%,#138808 66%);color:#241103}
+.pc-position,.player-card .pc-pos{color:#fff!important;font-weight:800}
