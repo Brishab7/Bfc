@@ -760,3 +760,4 @@ body.admin-page main{padding-top:0}
 .player-mini{flex:0 0 min(340px,86vw);scroll-snap-align:center}
 .player-mini .btn.ghost{background:#fff!important;color:#241103!important;border:2px solid #ff5a00!important;font-weight:900}
 .spot-country{margin-top:14px}
+.spot-number{color:#fff;text-shadow:0 8px 28px rgba(0,0,0,.65)}
