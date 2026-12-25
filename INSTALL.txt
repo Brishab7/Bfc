@@ -1,0 +1,38 @@
+Birgunj All Stars Fan Club — PHP/MySQL install guide
+=====================================================
+
+This package is the full fan-club app (login, members, admin panel).
+The GitHub Pages page is only the static public version; admin needs
+PHP + MySQL hosting (your hosting subdomain, or XAMPP on your laptop).
+
+ON YOUR HOSTING (example: bfc.brisab.com.np)
+1. In your hosting panel, create a subdomain, e.g. bfc.brisab.com.np.
+2. Create a MySQL database + database user, and give the user all
+   privileges on that database. Note the DB host, database name and
+   username shown in the panel. Never send the DB password in chat.
+3. Upload this ZIP into the subdomain folder and Extract it there.
+   index.php, install.php, app/, assets/ etc. must sit in that folder
+   root — not inside an extra sub-folder.
+4. Open https://bfc.brisab.com.np/install.php
+5. Enter DB host, port (usually 3306), database name, DB username,
+   DB password, then your admin name, email and a strong password
+   (minimum 10 characters). Click "Install platform".
+6. IMPORTANT: delete install.php from the server right after install.
+7. Open https://bfc.brisab.com.np/login and sign in with the admin
+   email/password you just created. You land on the admin panel.
+   Later, open https://bfc.brisab.com.np/admin while signed in.
+
+ON XAMPP (your laptop)
+1. Extract into htdocs/birgunj-fan-club, start Apache + MySQL.
+2. Open http://localhost/birgunj-fan-club/install.php
+   (if your MySQL port is 3308, enter 3308 in the installer).
+3. Create the admin account, delete install.php, then sign in at
+   http://localhost/birgunj-fan-club/login — admin is at /admin.
+
+Notes
+- Members register at /register and land on /dashboard with their
+  premium supporter card. Only admin/editor accounts can open /admin.
+- Do not upload config/database.php from another install; the
+  installer creates it. Never commit it to GitHub.
+- Publish only verified fixtures/news. This is an independent
+  supporter community, not an official club channel.

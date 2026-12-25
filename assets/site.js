@@ -183,3 +183,98 @@
     document.getElementById('member-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 })();
+
+/* ---- premium card: number, tilt shine, PNG download ---- */
+(function () {
+  'use strict';
+  var card = document.getElementById('member-card');
+  if (!card) return;
+  var nameInput = document.querySelector('#join-form [name="name"]');
+  var cityInput = document.querySelector('#join-form [name="city"]');
+  var numEl = document.getElementById('card-number');
+
+  function cardNumber(name) {
+    var h = 0, s = (name || 'birgunj').toLowerCase();
+    for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) >>> 0;
+    var a = String(1000 + (h % 9000));
+    var b = String(1000 + (Math.floor(h / 97) % 9000));
+    return 'BAFC · ' + a + ' ' + b;
+  }
+  function paintNumber() { numEl.textContent = cardNumber(nameInput.value.trim()); }
+  nameInput.addEventListener('input', paintNumber);
+  paintNumber();
+
+  function tilt(e) {
+    var r = card.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    card.style.transform = 'rotateY(' + ((x - .5) * 14) + 'deg) rotateX(' + ((.5 - y) * 10) + 'deg)';
+    card.style.setProperty('--mx', (x * 100) + '%');
+    card.style.setProperty('--my', (y * 100) + '%');
+  }
+  card.addEventListener('pointermove', tilt);
+  card.addEventListener('pointerleave', function () { card.style.transform = ''; });
+
+  document.getElementById('download-card').addEventListener('click', function () {
+    var name = nameInput.value.trim() || 'Your Name';
+    var city = cityInput.value.trim() || 'Birgunj, Nepal';
+    var c = document.createElement('canvas'); c.width = 1050; c.height = 660;
+    var g = c.getContext('2d');
+    var grad = g.createLinearGradient(0, 0, 1050, 660);
+    grad.addColorStop(0, '#0e4d36'); grad.addColorStop(.5, '#0a3527'); grad.addColorStop(1, '#071f18');
+    g.fillStyle = grad; g.beginPath(); g.roundRect(0, 0, 1050, 660, 44); g.fill();
+    // mowing stripes
+    g.fillStyle = 'rgba(255,255,255,0.045)';
+    for (var x = 0; x < 1050; x += 216) g.fillRect(x, 0, 108, 660);
+    // floodlights
+    [[90, 0], [960, 0]].forEach(function (p) {
+      var rg = g.createRadialGradient(p[0], p[1], 10, p[0], p[1], 330);
+      rg.addColorStop(0, 'rgba(255,226,160,0.75)'); rg.addColorStop(1, 'rgba(255,226,160,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 1050, 400);
+    });
+    // pitch circle + line
+    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(930, 300, 230, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(930, 0); g.lineTo(930, 660); g.stroke();
+    // gold border
+    g.strokeStyle = 'rgba(217,164,65,0.65)'; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(14, 14, 1022, 632, 36); g.stroke();
+    // badge
+    g.fillStyle = '#d9a441'; g.beginPath(); g.arc(105, 105, 52, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#231603'; g.font = 'bold 40px Georgia'; g.textAlign = 'center';
+    g.fillText('BA', 105, 120); g.textAlign = 'left';
+    g.fillStyle = '#f7efdb'; g.font = 'bold 34px Arial';
+    g.fillText('BIRGUNJ ALL STARS', 185, 100);
+    g.fillStyle = '#e8cf9a'; g.font = 'bold 20px Arial';
+    g.fillText('S U P P O R T E R   C A R D   ·   F A N   C L U B', 185, 138);
+    g.fillStyle = '#f2d492'; g.font = '44px Georgia'; g.textAlign = 'right';
+    g.fillText(String(new Date().getFullYear()), 975, 118); g.textAlign = 'left';
+    // chip + number
+    g.fillStyle = '#e8c877'; g.beginPath(); g.roundRect(70, 225, 92, 68, 12); g.fill();
+    g.strokeStyle = 'rgba(90,60,10,0.6)'; g.stroke();
+    g.fillStyle = '#f7efdb'; g.font = 'bold 34px Arial';
+    g.fillText(cardNumber(name), 205, 272);
+    // name in gold
+    var ng = g.createLinearGradient(0, 330, 0, 430);
+    ng.addColorStop(0, '#fff8e6'); ng.addColorStop(.7, '#f2d492'); ng.addColorStop(1, '#d9a441');
+    g.fillStyle = ng; g.font = '84px Georgia';
+    var shown = name.length > 22 ? name.slice(0, 22) + '…' : name;
+    g.fillText(shown, 68, 425);
+    // meta
+    g.font = 'bold 18px Arial'; g.fillStyle = '#cdbb8d';
+    g.fillText('C I T Y', 70, 490); g.fillText('S T A N D', 430, 490); g.fillText('R O L E', 680, 490);
+    g.font = 'bold 30px Arial'; g.fillStyle = '#f7efdb';
+    g.fillText(city.slice(0, 24), 70, 532); g.fillText('Home End', 430, 532); g.fillText('12th Player', 680, 532);
+    // footer
+    g.strokeStyle = 'rgba(242,212,146,0.45)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(70, 575); g.lineTo(980, 575); g.stroke();
+    g.fillStyle = '#e8cf9a'; g.font = 'bold 19px Arial';
+    g.fillText('ONE CITY · ONE PASSION · ONE FAMILY', 70, 618);
+    g.fillStyle = '#f7efdb';
+    var bx = 830;
+    [4,2,7,3,2,6,3,4,2,7,3,2].forEach(function (w) { g.fillRect(bx, 592, w, 42); bx += w + 6; });
+    var a = document.createElement('a');
+    a.download = 'birgunj-all-stars-supporter-card.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+  });
+})();

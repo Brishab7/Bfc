@@ -44,6 +44,21 @@ HTML, CSS, vanilla JavaScript, Core PHP and MySQL/MariaDB.
    (The installer also locks itself once `config/database.php` exists.)
 7. Sign in at `/login`; the admin area is `/admin`.
 
+## How to open the admin panel
+
+The admin panel belongs to the PHP/MySQL app — GitHub Pages cannot run it,
+so there is no admin login on the static public page.
+
+1. Install the app (XAMPP locally, or PHP hosting — see `INSTALL.txt`).
+2. Open `/login` and sign in with the administrator account you created in
+   the installer (example: `http://localhost/birgunj-fan-club/login`).
+3. You are taken straight to `/admin`. Any time later, open `/admin`
+   while signed in as an admin or editor account.
+4. From `/admin` you can publish news, events, matches and polls, and
+   approve or reject membership applications.
+
+Members who register normally land on `/dashboard` and cannot open `/admin`.
+
 ## Production notes
 
 - Configure HTTPS before accepting real accounts.

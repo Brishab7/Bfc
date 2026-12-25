@@ -9,7 +9,7 @@
 <meta property="og:description" content="One city. One passion. One family. An independent supporter community from Birgunj, Madhesh.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 
@@ -243,18 +243,36 @@
 
       <div class="card-stage">
         <div class="member-card" id="member-card">
+          <span class="flood flood-l" aria-hidden="true"></span>
+          <span class="flood flood-r" aria-hidden="true"></span>
+          <span class="pitch-circle" aria-hidden="true"></span>
+          <span class="pitch-line" aria-hidden="true"></span>
+          <span class="card-shine" aria-hidden="true"></span>
           <div class="member-top">
             <span class="brand-mark">BA</span>
-            <span>BIRGUNJ <b>ALL STARS</b><small>SUPPORTER CARD &middot; PREVIEW</small></span>
+            <span>BIRGUNJ <b>ALL STARS</b><small>SUPPORTER CARD &middot; FAN CLUB</small></span>
+            <span class="card-season" id="card-year"></span>
+          </div>
+          <div class="card-mid">
+            <span class="card-chip" aria-hidden="true"></span>
+            <span class="card-number" id="card-number">BAFC &middot; 0000 0000</span>
+            <span class="card-ball" aria-hidden="true">&#9917;</span>
           </div>
           <p class="member-name" id="card-name">Your Name</p>
-          <p class="member-city" id="card-city">Birgunj, Nepal</p>
+          <div class="member-meta">
+            <span><small>CITY</small><b id="card-city">Birgunj, Nepal</b></span>
+            <span><small>STAND</small><b>Home End</b></span>
+            <span><small>ROLE</small><b>12th Player</b></span>
+          </div>
           <div class="member-foot">
             <span>ONE CITY &middot; ONE PASSION &middot; ONE FAMILY</span>
-            <span id="card-year"></span>
+            <span class="barcode" aria-hidden="true"></span>
           </div>
         </div>
-        <p class="muted card-hint">This preview is for fun — it is not an official ID card.</p>
+        <div class="card-actions">
+          <button class="btn primary small" type="button" id="download-card">Download card (PNG)</button>
+        </div>
+        <p class="muted card-hint">Move your finger / mouse over the card. Preview only — not an official ID.</p>
       </div>
     </div>
   </section>
@@ -281,6 +299,6 @@
   </div>
 </footer>
 
-<script src="assets/site.js?v=2"></script>
+<script src="assets/site.js?v=3"></script>
 </body>
 </html>
