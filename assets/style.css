@@ -330,3 +330,7 @@ footer{background:var(--ink);color:#f0e6d2}
 .player-card.soon{opacity:.92}
 .player-card.soon .pc-silhouette{opacity:.35}
 @media(max-width:760px){.player-card{min-height:400px}.pc-name{font-size:34px}}
+
+.hero-card{display:block;container-type:inline-size;min-width:0;text-decoration:none;transform:rotate(-1.2deg);transition:transform .25s ease}
+.hero-card:hover{transform:rotate(0) translateY(-4px)}
+.hero-card-cta{display:block;text-align:center;margin-top:16px;font-weight:800;color:var(--accent);letter-spacing:.04em}

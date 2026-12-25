@@ -238,7 +238,7 @@
   });
   card.addEventListener('pointerleave', function () { card.style.transform = ''; });
 
-  document.getElementById('download-card').addEventListener('click', function () {
+  var dl=document.getElementById('download-card'); if(dl) dl.addEventListener('click', function () {
     var name = document.getElementById('card-name').textContent;
     var city = document.getElementById('card-city').textContent;
     var mid = document.getElementById('card-number').textContent;
