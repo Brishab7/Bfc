@@ -280,7 +280,7 @@ if ($path==='sitemap.xml') {
  header('Content-Type: application/xml; charset=UTF-8');
  $scheme=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http'; $host=$_SERVER['HTTP_HOST']??'localhost';
  echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
- foreach(['home','news','matches','squad','events','community','directory','forum','leaderboard','standings','shop'] as $u){
+ foreach(['home','news','matches','squad','events','gallery','directory','forum','leaderboard','standings','shop'] as $u){
   echo '<url><loc>'.htmlspecialchars($scheme.'://'.$host.url($u),ENT_XML1).'</loc></url>';
  }
  try{ foreach($pdo->query("SELECT slug FROM posts WHERE status='published'") as $r){
@@ -407,6 +407,28 @@ if ($path==='admin-v2' && is_post()) {
   }
   flash('success','Website settings saved.'); redirect('admin?page=settings');
  }
+ if ($action==='gallery-add') { require_can('content');
+  $title=mb_substr(trim($_POST['title']??''),0,200);
+  if (!empty($_FILES['media']['tmp_name']) && ($_FILES['media']['error']??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_OK) {
+   $mime=mime_content_type($_FILES['media']['tmp_name']);
+   $map=['image/jpeg'=>['jpg','photo'],'image/png'=>['png','photo'],'image/webp'=>['webp','photo'],'video/mp4'=>['mp4','video'],'video/webm'=>['webm','video']];
+   if (isset($map[$mime]) && ($_FILES['media']['size']??0) <= 40*1024*1024) {
+    [$ext,$type]=$map[$mime]; $dir=__DIR__.'/uploads/gallery'; if(!is_dir($dir)) mkdir($dir,0755,true);
+    $name=date('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$ext;
+    if (move_uploaded_file($_FILES['media']['tmp_name'],$dir.'/'.$name)) {
+     $pdo->prepare('INSERT INTO gallery_items(title,media_type,file_path) VALUES(?,?,?)')->execute([$title,$type,'uploads/gallery/'.$name]);
+     flash('success','Gallery ma haliyo. Website ko Gallery page ma dekhchha.');
+    } else flash('error','Upload fail bhayo, feri try gara.');
+   } else flash('error','Photo (JPG/PNG/WebP) wa video (MP4/WebM) matra, 40MB bhitra.');
+  } else flash('error','Photo wa video chhana.');
+  redirect('admin?page=gallery');
+ }
+ if ($action==='gallery-delete') { require_can('content');
+  $id=(int)($_POST['id']??0);
+  $q=$pdo->prepare('SELECT file_path FROM gallery_items WHERE id=?'); $q->execute([$id]); $row=$q->fetch();
+  if ($row) { @unlink(__DIR__.'/'.$row['file_path']); $pdo->prepare('DELETE FROM gallery_items WHERE id=?')->execute([$id]); }
+  flash('success','Gallery item delete bhayo.'); redirect('admin?page=gallery');
+ }
  if ($action==='ad') { require_can('settings');
   $imagePath=null;
   if (!empty($_FILES['photo']['tmp_name']) && ($_FILES['photo']['error']??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_OK) {
@@ -508,8 +530,12 @@ $events=rows($pdo,"SELECT * FROM posts WHERE type='event' AND status='published'
 $matches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 5");
 $polls=rows($pdo,"SELECT * FROM polls WHERE status='open' ORDER BY id DESC LIMIT 3");
 $allMatches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 50");
-?><!doctype html><html lang="<?=e(lang())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="<?=e(setting($pdo,'seo_description','Birgunj All Stars Fan Club — one city, one passion, one family.'))?>"><link rel="canonical" href="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url($path==='home'?'':$path))?>"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsOrganization","name":"Birgunj All Stars Fan Club","sport":"Football"}</script><meta property="og:title" content="Birgunj All Stars Fan Club"><meta property="og:description" content="One city. One passion. One family."><meta property="og:type" content="website"><meta property="og:image" content="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url('assets/logo.jpg'))?>"><meta property="og:image:alt" content="Birgunj All Stars Fan Club logo"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url('assets/logo.jpg'))?>"><link rel="icon" href="<?=e(url('assets/favicon.svg'))?>" type="image/svg+xml"><title><?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?></title><link rel="stylesheet" href="<?=e(url('assets/style.css?v=43'))?>"></head><body class="<?=$path==='admin'?'admin-page':''?>">
-<header class="topbar"><a class="brand" href="<?=e(url('home'))?>"><span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span><span>BIRGUNJ <b>ALL STARS</b><small>FAN COMMUNITY</small></span></a><div class="lang-switch" aria-label="Language"><?php foreach(['en'=>'EN','ne'=>'नेपाली','bho'=>'भोजपुरी','mai'=>'मैथिली'] as $code=>$label): ?><a class="<?=lang()===$code?'on':''?>" href="?lang=<?=$code?>"><?=$label?></a><?php endforeach; ?></div><button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button><nav id="main-nav"><a href="<?=e(url('home'))?>"><?=t('home')?></a><a href="<?=e(url('news'))?>"><?=t('news')?></a><a href="<?=e(url('matches'))?>"><?=t('matches')?></a><a href="<?=e(url('squad'))?>">Our squad</a><a href="<?=e(url('events'))?>"><?=t('events')?></a><a href="<?=e(url('community'))?>"><?=t('community')?></a><a href="<?=e(url('forum'))?>">Forum</a><a href="<?=e(url('directory'))?>">Members</a><?php if(user()): ?><a class="nav-join" href="<?=e(url('register'))?>">Join the community</a><?php else: ?><a href="<?=e(url('login'))?>"><?=t('login')?></a><?php endif; ?></nav></header>
+?><!doctype html><html lang="<?=e(lang())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="<?=e(setting($pdo,'seo_description','Birgunj All Stars Fan Club — official fan community of Birgunj All Stars FC, Nepal Football League. News, squad, matches, membership card, gallery and fan discussion. One city, one passion, one family.'))?>">
+<meta name="keywords" content="Birgunj fan club, Birgunj All Stars, Birgunj All Stars FC, BFC fan club, bfcfanclub, Nepal Football League, Birgunj football, Madhesh football, Ahmed Musa Birgunj">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="Birgunj All Stars Fan Club">
+<meta name="geo.region" content="NP-P2"><meta name="geo.placename" content="Birgunj, Madhesh, Nepal"><link rel="canonical" href="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url($path==='home'?'':$path))?>"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SportsOrganization","name":"Birgunj All Stars Fan Club","alternateName":"BFC Fan Club","sport":"Football","url":"https://bfcfanclub.com/","email":"birgunjallstarfanclub@gmail.com","address":{"@type":"PostalAddress","addressLocality":"Birgunj","addressRegion":"Madhesh","addressCountry":"NP"},"sameAs":["https://www.instagram.com/birgunjfc_fanclub","https://www.instagram.com/birgunjallstarsfc"]}</script><meta property="og:title" content="Birgunj All Stars Fan Club"><meta property="og:description" content="One city. One passion. One family."><meta property="og:type" content="website"><meta property="og:image" content="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url('assets/logo.jpg'))?>"><meta property="og:image:alt" content="Birgunj All Stars Fan Club logo"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="<?=e(((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost').url('assets/logo.jpg'))?>"><link rel="icon" href="<?=e(url('assets/favicon.svg'))?>" type="image/svg+xml"><title><?=e(setting($pdo,'site_name','Birgunj All Stars Fan Club'))?></title><link rel="stylesheet" href="<?=e(url('assets/style.css?v=44'))?>"></head><body class="<?=$path==='admin'?'admin-page':''?>">
+<header class="topbar"><a class="brand" href="<?=e(url('home'))?>"><span class="club-logo" role="img" aria-label="Birgunj All Stars logo"></span><span>BIRGUNJ <b>ALL STARS</b><small>FAN COMMUNITY</small></span></a><div class="lang-switch" aria-label="Language"><?php foreach(['en'=>'EN','ne'=>'नेपाली','bho'=>'भोजपुरी','mai'=>'मैथिली'] as $code=>$label): ?><a class="<?=lang()===$code?'on':''?>" href="?lang=<?=$code?>"><?=$label?></a><?php endforeach; ?></div><button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button><nav id="main-nav"><a href="<?=e(url('home'))?>"><?=t('home')?></a><a href="<?=e(url('news'))?>"><?=t('news')?></a><a href="<?=e(url('matches'))?>"><?=t('matches')?></a><a href="<?=e(url('squad'))?>">Our squad</a><a href="<?=e(url('events'))?>"><?=t('events')?></a><a href="<?=e(url('forum'))?>">Discussion</a><a href="<?=e(url('gallery'))?>">Gallery</a><a href="<?=e(url('directory'))?>">Members</a><a class="nav-join" href="<?=e(url('register'))?>">Join the community</a></nav></header>
 <?php if($msg=flash('success')): ?><div class="flash success"><?=e($msg)?></div><?php endif; ?><?php if($msg=flash('error')): ?><div class="flash"><?=e($msg)?></div><?php endif; ?>
 <main>
 <?php if($path==='home'): ?>
@@ -580,7 +606,7 @@ $sql.=" ORDER BY u.name ASC LIMIT 100"; $st=$pdo->prepare($sql); $st->execute($p
 <?php if(!$dirMembers): ?><p class="muted">No members found.</p><?php endif; ?></section>
 
 <?php elseif($path==='forum'): $topicId=(int)($_GET['topic']??0); ?>
-<section class="forum-hero"><span class="eyebrow">FAN FORUM</span><h1>Fan <b>discussion</b></h1><p>Match talk, chants, travel plans — sabai yaha. Timro awaz, hamro club.</p><div class="forum-chips"><span>⚽ Match talk</span><span>📣 Chants</span><span>🚌 Away travel</span><span>🏆 Predictions</span></div></section>
+<section class="forum-hero"><span class="eyebrow">DISCUSSION</span><h1>Fan <b>discussion</b></h1><p>Match talk, chants, travel plans — sabai yaha. Timro awaz, hamro club.</p><div class="forum-chips"><span>⚽ Match talk</span><span>📣 Chants</span><span>🚌 Away travel</span><span>🏆 Predictions</span></div></section>
 <section class="section">
 <?php if($topicId): $st=$pdo->prepare("SELECT t.*,u.name FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.id=? AND t.status<>'hidden'"); $st->execute([$topicId]); $topic=$st->fetch(); ?>
 <?php if($topic): ?><div class="panel"><h2><?=e($topic['title'])?></h2><p class="muted">By <?=e($topic['name'])?> · <?=e(date('d M Y',strtotime($topic['created_at'])))?></p><p><?=nl2br(e($topic['body']))?></p></div>
@@ -596,6 +622,11 @@ $sql.=" ORDER BY u.name ASC LIMIT 100"; $st=$pdo->prepare($sql); $st->execute($p
 <?php foreach($topics as $t): ?><a class="topic-card" href="<?=e(url('forum?topic='.$t['id']))?>"><span class="topic-avatar"><?=e(mb_strtoupper(mb_substr($t['name'],0,1)))?></span><span class="topic-main"><b><?=e($t['title'])?></b><small>By <?=e($t['name'])?> · <?=e(date('d M Y',strtotime($t['created_at'])))?></small></span><span class="topic-replies">💬 <?=$t['replies']?></span></a><?php endforeach; ?>
 <?php if(!$topics): ?><p class="muted">No discussions yet. Pahilo discussion timi suru gara!</p><?php endif; ?>
 <?php endif; ?></section>
+
+<?php elseif($path==='gallery'): try{ $galleryItems=rows($pdo,"SELECT * FROM gallery_items ORDER BY id DESC LIMIT 100"); }catch(Throwable $e){ $galleryItems=[]; } ?>
+<section class="forum-hero"><span class="eyebrow">GALLERY</span><h1>Official <b>gallery</b></h1><p>Game photo, fan moment ra official video haru yaha.</p></section>
+<section class="section"><div class="gallery-grid"><?php foreach($galleryItems as $g): ?><figure class="gallery-item"><?php if($g['media_type']==='video'): ?><video src="<?=e(url($g['file_path']))?>" controls preload="metadata"></video><?php else: ?><img src="<?=e(url($g['file_path']))?>" alt="<?=e($g['title']?:'Birgunj All Stars Fan Club photo')?>" loading="lazy"><?php endif; ?><?php if($g['title']): ?><figcaption><?=e($g['title'])?></figcaption><?php endif; ?></figure><?php endforeach; ?></div>
+<?php if(!$galleryItems): ?><p class="muted" style="text-align:center">Gallery photo chadai aauchha. Admin le halne bittikai yaha dekhchha.</p><?php endif; ?></section>
 
 <?php elseif($path==='leaderboard'): $fans=rows($pdo,"SELECT name,points FROM users WHERE role='member' ORDER BY points DESC,id ASC LIMIT 50"); $fom=setting($pdo,'fan_of_month',''); ?>
 <section class="page-hero"><span class="eyebrow">FAN LEADERBOARD</span><h1>Top fans</h1><p>Forum, comments ra predictions bata points kamaune.</p></section>
@@ -630,7 +661,7 @@ $pendingCount=(int)$pdo->query("SELECT COUNT(*) FROM membership_applications WHE
 $approvedCount=(int)$pdo->query("SELECT COUNT(*) FROM membership_applications WHERE status='approved'")->fetchColumn();
 $memberCount=(int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
 $playerCount=(int)$pdo->query("SELECT COUNT(*) FROM players WHERE is_active=1")->fetchColumn();
-$nav=['overview'=>'Overview','memberships'=>'Membership approval'.($pendingCount?' ('.$pendingCount.')':''),'players'=>'Squad players','news'=>'News','events'=>'Events','matches'=>'Matches','polls'=>'Polls','football'=>'Football data','moderation'=>'Moderation','shop'=>'Shop & sponsors','accounts'=>'Accounts','logs'=>'Activity logs','settings'=>'Settings & SEO'];
+$nav=['overview'=>'Overview','memberships'=>'Membership approval'.($pendingCount?' ('.$pendingCount.')':''),'players'=>'Squad players','news'=>'News','events'=>'Events','matches'=>'Matches','polls'=>'Polls','football'=>'Football data','gallery'=>'Gallery','moderation'=>'Moderation','shop'=>'Shop & sponsors','accounts'=>'Accounts','logs'=>'Activity logs','settings'=>'Settings & SEO'];
 ?>
 <section class="page-hero admin-hero"><button class="admin-dots" type="button" aria-label="Admin menu" aria-expanded="false"><i></i><i></i><i></i></button><span class="eyebrow">CONTROL ROOM</span><h1>Admin panel</h1><p>Birgunj All Stars Fan Club — sabai control yaha bata.</p></section>
 <section class="section admin-layout">
@@ -722,6 +753,16 @@ $members=rows($pdo,'SELECT id,name,email,role,created_at FROM users ORDER BY id 
 <label>Minute<input type="number" name="minute"></label><label>Type<select name="type"><option>goal</option><option>assist</option><option>yellow</option><option>red</option><option>substitution</option><option>note</option></select></label>
 <label>Player<input name="player_name"></label><label>Detail<input name="detail"></label>
 <button class="btn primary small">Add event</button></form></div>
+
+<?php elseif($page==='gallery'): try{ $galleryItems=rows($pdo,"SELECT * FROM gallery_items ORDER BY id DESC LIMIT 100"); }catch(Throwable $e){ $galleryItems=[]; } ?>
+<div class="panel"><h2>Gallery — official photo / video</h2><p class="muted">Game ko photo wa video hala, website ko Gallery page ma aafai dekhchha.</p>
+<form method="post" enctype="multipart/form-data" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="gallery-add">
+<label>Title<input name="title" placeholder="Match day — Birgunj"></label>
+<label>Photo / Video<input type="file" name="media" accept="image/*,video/mp4,video/webm" required></label>
+<button class="btn primary small">Gallery ma hala</button></form></div>
+<div class="panel"><h2>Gallery items</h2><div class="gallery-grid"><?php foreach($galleryItems as $g): ?><figure class="gallery-item"><?php if($g['media_type']==='video'): ?><video src="<?=e(url($g['file_path']))?>" controls preload="metadata"></video><?php else: ?><img src="<?=e(url($g['file_path']))?>" alt="<?=e($g['title'])?>" loading="lazy"><?php endif; ?><figcaption><?=e($g['title'])?></figcaption>
+<form method="post" action="<?=e(url('admin-v2'))?>" onsubmit="return confirm('Delete garne ho?')"><?=csrf_field()?><input type="hidden" name="action" value="gallery-delete"><input type="hidden" name="id" value="<?=$g['id']?>"><button class="btn small danger">Delete</button></form></figure><?php endforeach; ?></div>
+<?php if(!$galleryItems): ?><p class="muted">Gallery khali xa, pahilo photo hala.</p><?php endif; ?></div>
 
 <?php elseif($page==='moderation'): $topics=rows($pdo,"SELECT t.*,u.name FROM forum_topics t JOIN users u ON u.id=t.user_id WHERE t.status<>'hidden' ORDER BY t.id DESC LIMIT 30"); $cmts=rows($pdo,"SELECT c.*,u.name FROM comments c JOIN users u ON u.id=c.user_id WHERE c.status='visible' ORDER BY c.id DESC LIMIT 30"); ?>
 <div class="panel"><h2>Event check-in</h2><form method="post" action="<?=e(url('admin-v2'))?>"><?=csrf_field()?><input type="hidden" name="action" value="checkin"><label>Check-in code<input name="checkin_code" required></label><button class="btn primary small">Check in</button></form></div>
