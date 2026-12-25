@@ -681,3 +681,9 @@ body.admin-page main{padding-top:0}
   @keyframes memberReveal{from{opacity:0;transform:translateY(50px) scale(.95)}to{opacity:1;transform:none}}
   @keyframes memberFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 }
+.collab-card{text-align:center;padding:54px 28px;border-radius:28px;
+  background:radial-gradient(620px 320px at 50% -10%,rgba(255,90,0,.28),transparent 62%),linear-gradient(160deg,#241103,#0d0702);
+  color:#fff;box-shadow:0 34px 66px rgba(20,11,3,.30)}
+.collab-card h2{font-size:clamp(30px,4.6vw,48px);margin:10px 0}
+.collab-card p{color:#ffd9b8}
+.collab-mail{margin-top:18px;padding:16px 28px;border-radius:999px;font-size:16px;word-break:break-all}
