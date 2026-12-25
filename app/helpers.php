@@ -18,7 +18,7 @@ function verify_csrf(): void {
 }
 function user(): ?array { return $_SESSION['user'] ?? null; }
 function require_login(): void { if (!user()) redirect('login'); }
-function require_admin(): void { if (!user() || !in_array(user()['role'], ['admin','editor'], true)) { http_response_code(403); exit('Access denied'); } }
+function require_admin(): void { if (!user() || user()['role']==='member') { http_response_code(403); exit('Access denied'); } }
 function flash(string $key, ?string $value=null): ?string {
     if ($value !== null) { $_SESSION['_flash'][$key]=$value; return null; }
     $v=$_SESSION['_flash'][$key] ?? null; unset($_SESSION['_flash'][$key]); return $v;
