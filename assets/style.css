@@ -415,3 +415,17 @@ footer{background:var(--ink);color:#f0e6d2}
 .mc-flag span{color:#fff}
 .mc-flag:has(img){background:#fff}
 .mc-flag:not(:has(img)){background:linear-gradient(160deg,#2b1503,#0d0702)}
+
+/* desktop-mode header + admin width + sample card */
+.topbar{flex-wrap:nowrap;gap:18px}
+.topbar .brand{white-space:nowrap;flex:none}
+.topbar .lang-switch{flex-wrap:nowrap;flex:none}
+.topbar nav{flex-wrap:nowrap}
+.topbar nav a{white-space:nowrap}
+.nav-actions .btn{white-space:nowrap}
+@media(max-width:1180px){.topbar .lang-switch{display:none}.topbar{gap:14px}}
+@media(max-width:760px){.topbar{flex-wrap:wrap}.topbar .lang-switch{display:flex;order:3;width:100%}}
+.admin-layout{max-width:1280px;margin:0 auto;width:100%}
+@media(min-width:821px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+.mc-photo{display:flex;align-items:center;justify-content:center}
+.mc-photo-logo{width:78%;height:auto;aspect-ratio:1}

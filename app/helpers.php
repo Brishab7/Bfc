@@ -65,7 +65,7 @@ function render_member_card(array $d): string {
         : '<span>&#9733;<br>BIRGUNJ<br>ALL STARS</span>';
     $photo = !empty($d['photo_url'])
         ? '<img src="' . e($d['photo_url']) . '" alt="">'
-        : '<span>&#9917;</span>';
+        : '<span class="club-logo mc-photo-logo" role="img" aria-label="Birgunj All Stars Fan Club logo"></span>';
     return <<<HTML
 <div class="member-card">
   <span class="mc-stripes" aria-hidden="true"></span><span class="mc-stadium" aria-hidden="true"></span>
