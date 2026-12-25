@@ -25,3 +25,21 @@ document.addEventListener('DOMContentLoaded', function () {
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
 });
+
+/* Player spotlight auto-slider */
+document.addEventListener('DOMContentLoaded', function () {
+  var track = document.querySelector('.spot-track');
+  if (!track) return;
+  var slides = track.children.length, i = 0, timer = null;
+  var count = document.querySelector('.spot-count');
+  function show(n) {
+    i = (n + slides) % slides;
+    track.style.transform = 'translateX(-' + (i * 100) + '%)';
+    if (count) count.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides).padStart(2, '0');
+  }
+  function auto() { clearInterval(timer); if (slides > 1) timer = setInterval(function () { show(i + 1); }, 4000); }
+  var prev = document.querySelector('.spot-prev'), next = document.querySelector('.spot-next');
+  if (prev) prev.addEventListener('click', function () { show(i - 1); auto(); });
+  if (next) next.addEventListener('click', function () { show(i + 1); auto(); });
+  show(0); auto();
+});

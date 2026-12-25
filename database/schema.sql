@@ -42,3 +42,12 @@ CREATE TABLE IF NOT EXISTS settings (setting_key VARCHAR(100) PRIMARY KEY, setti
 INSERT IGNORE INTO settings(setting_key,setting_value) VALUES
 ('site_name','Birgunj All Stars Fan Club'),('site_tagline','One city. One passion. One family.'),
 ('authorization_notice','Independent supporter community. Official affiliation has not been confirmed.');
+
+CREATE TABLE IF NOT EXISTS players (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(120) NOT NULL, position VARCHAR(80) NOT NULL DEFAULT '',
+ shirt_number VARCHAR(10) NOT NULL DEFAULT '', country VARCHAR(80) NOT NULL DEFAULT '',
+ photo_path VARCHAR(255) NULL, sort_order INT NOT NULL DEFAULT 0,
+ is_active TINYINT(1) NOT NULL DEFAULT 1,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
