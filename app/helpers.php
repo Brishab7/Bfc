@@ -67,15 +67,7 @@ function render_member_card(array $d): string {
 <div class="member-card">
   <span class="mc-stripes" aria-hidden="true"></span><span class="mc-stadium" aria-hidden="true"></span>
   <div class="mc-head">
-    <svg class="mc-crest" viewBox="0 0 160 160" aria-hidden="true">
-      <circle cx="80" cy="80" r="78" fill="#ff5a00"/>
-      <circle cx="80" cy="80" r="58" fill="#0a0a0a" stroke="#d9a441" stroke-width="2.5"/>
-      <circle cx="80" cy="80" r="40" fill="none" stroke="#d9a441" stroke-width="1.6"/>
-      <defs><path id="crestTopD" d="M28 80 A52 52 0 0 1 132 80"/><path id="crestBotD" d="M34 88 A48 48 0 0 0 126 88"/></defs>
-      <text font-family="Arial" font-weight="bold" font-size="16.5" letter-spacing="3.5" fill="#ffffff"><textPath href="#crestTopD" startOffset="50%" text-anchor="middle">BIRGUNJ</textPath></text>
-      <text font-family="Arial" font-weight="bold" font-size="15" letter-spacing="4" fill="#ffffff"><textPath href="#crestBotD" startOffset="50%" text-anchor="middle">ALL STARS</textPath></text>
-      <g fill="#e8c877"><path d="M80 52 L96 64 H64 Z"/><rect x="70" y="64" width="20" height="12"/><path d="M62 76 L98 76 L104 88 H56 Z"/><rect x="52" y="88" width="12" height="26"/><path d="M50 88 L58 76 L66 88 Z"/><rect x="96" y="88" width="12" height="26"/><path d="M94 88 L102 76 L110 88 Z"/><path d="M64 114 V100 a16 13 0 0 1 32 0 V114 Z" fill="#0a0a0a"/></g>
-    </svg>
+    <span class="club-logo mc-logo" role="img" aria-label="Birgunj All Stars logo"></span>
     <div class="mc-title">
       <p class="mc-kicker">FOOTBALL &middot; PASSION &middot; OUR CITY</p>
       <p class="mc-name1">BIRGUNJ</p><p class="mc-name2">ALL STARS</p>
