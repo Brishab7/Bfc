@@ -543,3 +543,17 @@ body.admin-page main{padding-top:0}
   .admin-layout .admin-nav{display:none}
   .admin-layout .admin-nav.open{display:flex;animation:adminFade .3s ease both}
 }
+/* bug-fix round: poll result, cards, directory, ad fit, player mini */
+.poll-done{color:#1d7a3a;font-weight:800}
+.card-link{color:inherit;text-decoration:none}
+.card-link:hover{color:#ff5a00}
+.pc-photo{object-fit:cover;object-position:center 18%}
+.ad-banner img{object-fit:contain;background:#170c04;aspect-ratio:auto;max-height:340px}
+.player-mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:18px}
+.player-mini{background:linear-gradient(170deg,#170c04,#2a1503);color:#fff;border:1px solid rgba(217,164,65,.5);
+  border-radius:16px;padding:12px;text-align:center}
+.player-mini img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top center;border-radius:12px;display:block}
+.player-mini-logo{display:block;width:100%;aspect-ratio:4/5;border-radius:12px;background:#241103}
+.player-mini b{display:block;margin:10px 0 2px}
+.player-mini small{color:#ffb25e;display:block;margin-bottom:10px}
+.directory-card{text-align:center;background:linear-gradient(165deg,#fff,#fff3df);border:1px solid #ead9bd}
