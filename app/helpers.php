@@ -98,3 +98,8 @@ function render_member_card(array $d): string {
 </div>
 HTML;
 }
+
+function country_flag(string $country): string {
+    $map=['nepal'=>'🇳🇵','nigeria'=>'🇳🇬','india'=>'🇮🇳','bangladesh'=>'🇧🇩','pakistan'=>'🇵🇰','bhutan'=>'🇧🇹','sri lanka'=>'🇱🇰','ghana'=>'🇬🇭','cameroon'=>'🇨🇲','senegal'=>'🇸🇳','mali'=>'🇲🇱','ivory coast'=>'🇨🇮','brazil'=>'🇧🇷','argentina'=>'🇦🇷','portugal'=>'🇵🇹','spain'=>'🇪🇸','france'=>'🇫🇷','germany'=>'🇩🇪','england'=>'🏴󠁧󠁢󠁥󠁮󠁧󠁿','netherlands'=>'🇳🇱','italy'=>'🇮🇹','japan'=>'🇯🇵','south korea'=>'🇰🇷','korea'=>'🇰🇷','china'=>'🇨🇳','thailand'=>'🇹🇭','vietnam'=>'🇻🇳','indonesia'=>'🇮🇩','malaysia'=>'🇲🇾','philippines'=>'🇵🇭','australia'=>'🇦🇺','usa'=>'🇺🇸','united states'=>'🇺🇸','canada'=>'🇨🇦','mexico'=>'🇲🇽','uruguay'=>'🇺🇾','colombia'=>'🇨🇴','chile'=>'🇨🇱','peru'=>'🇵🇪','morocco'=>'🇲🇦','algeria'=>'🇩🇿','egypt'=>'🇪🇬','kenya'=>'🇰🇪','ethiopia'=>'🇪🇹','south africa'=>'🇿🇦','congo'=>'🇨🇩','togo'=>'🇹🇬','benin'=>'🇧🇯','burkina faso'=>'🇧🇫','guinea'=>'🇬🇳','liberia'=>'🇱🇷','sierra leone'=>'🇸🇱','zambia'=>'🇿🇲','zimbabwe'=>'🇿🇼','uganda'=>'🇺🇬','tanzania'=>'🇹🇿','rwanda'=>'🇷🇼','sudan'=>'🇸🇩','iran'=>'🇮🇷','iraq'=>'🇮🇶','saudi arabia'=>'🇸🇦','qatar'=>'🇶🇦','uae'=>'🇦🇪','turkey'=>'🇹🇷','russia'=>'🇷🇺','ukraine'=>'🇺🇦','croatia'=>'🇭🇷','serbia'=>'🇷🇸','poland'=>'🇵🇱','belgium'=>'🇧🇪','sweden'=>'🇸🇪','norway'=>'🇳🇴','denmark'=>'🇩🇰','finland'=>'🇫🇮'];
+    return $map[strtolower(trim($country))] ?? '🌍';
+}
