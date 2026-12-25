@@ -243,6 +243,7 @@ button{font:inherit}
 .insta-card h2{margin:10px 0 10px}
 .insta-card p{color:#57493a;max-width:560px;margin:0}
 .insta-card .btn{flex:none}
+.insta-btns{display:flex;flex-direction:column;gap:12px;flex:none}
 
 /* PHP app pages */
 .page-hero{padding:76px 8vw 64px;background:var(--paper-2);border-bottom:1px solid var(--line)}

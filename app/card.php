@@ -175,7 +175,8 @@ function send_member_card_email(string $to, string $name, array $d, ?string $png
         . "Your premium member card photo is attached with this email. "
         . "You can also download it any time from your member dashboard.\n\n"
         . "One Club. One Family.\nBirgunj All Stars Fan Club\n"
-        . "Instagram: https://www.instagram.com/birgunjallstarsfc\n";
+        . "Fan club Instagram: https://www.instagram.com/birgunj_as_fc_fanclub\n"
+        . "Main club Instagram: https://www.instagram.com/birgunjallstarsfc\n";
 
     if ($pngPath && is_file($pngPath)) {
         $boundary = 'bfc_' . bin2hex(random_bytes(12));
