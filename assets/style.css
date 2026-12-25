@@ -731,3 +731,5 @@ body.admin-page main{padding-top:0}
 .make-card-cta{text-align:center;margin-top:44px;padding:44px 24px;border-radius:26px;
   background:linear-gradient(180deg,#fff8ea,#fbeed3);border:1px solid #f0dfc2}
 @media(max-width:520px){.member-cards{grid-template-columns:1fr}}
+.member-cards{grid-template-columns:1fr;max-width:880px;margin-inline:auto}
+.member-cards .member-card{width:100%}
