@@ -11,7 +11,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6;overflow-x:clip}
 a{color:inherit;text-decoration:none}
 h1,h2,h3{font-family:var(--serif);font-weight:400}
 .muted{color:var(--muted);font-size:14px}
@@ -151,7 +151,7 @@ button{font:inherit}
 /* premium supporter card — navy + gold, club colours */
 .card-stage{position:sticky;top:104px;perspective:1200px}
 .join-grid{grid-template-columns:.82fr 1.18fr}
-.member-card{position:relative;overflow:hidden;border-radius:20px;padding:22px 26px 16px;color:#fff;
+.member-card{position:relative;overflow:hidden;max-width:100%;min-width:0;border-radius:20px;padding:22px 26px 16px;color:#fff;
   background:
     radial-gradient(520px 260px at 92% 30%,rgba(255,90,0,.34),transparent 62%),
     radial-gradient(420px 220px at 8% -12%,rgba(217,164,65,.22),transparent 60%),
@@ -176,7 +176,7 @@ button{font:inherit}
 .mc-name2{margin:0;font-family:Arial,Helvetica,sans-serif;font-weight:900;font-size:clamp(36px,5vw,58px);letter-spacing:.03em;line-height:1.02;
   background:linear-gradient(180deg,#ffe9ad,#e8b64c 55%,#a8741a);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
-.mc-fanclub{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 2px;font-weight:900;letter-spacing:.52em;font-size:clamp(13px,1.8vw,19px);color:#fff}
+.mc-fanclub{display:flex;align-items:center;justify-content:center;gap:14px;white-space:nowrap;margin:6px 0 2px;font-weight:900;letter-spacing:.52em;font-size:clamp(13px,1.8vw,19px);color:#fff}
 .mc-fanclub span{height:2px;width:64px;background:linear-gradient(90deg,transparent,#d9a441)}
 .mc-fanclub span:last-child{background:linear-gradient(90deg,#d9a441,transparent)}
 .mc-tagline{margin:2px 0 0;font-family:'Brush Script MT','Segoe Script',cursive;font-size:clamp(17px,2.3vw,24px);color:#f4e7c8}
@@ -192,10 +192,10 @@ button{font:inherit}
   display:grid;place-items:center;font-size:52px;box-shadow:0 14px 26px rgba(0,0,0,.45)}
 .mc-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .mc-details{margin:0;display:grid;gap:13px}
-.mc-details div{display:grid;grid-template-columns:150px 14px 1fr;align-items:baseline}
+.mc-details div{display:grid;grid-template-columns:158px 1fr;align-items:baseline;min-width:0}
 .mc-details dt{font-size:11.5px;letter-spacing:.14em;font-weight:800;color:#ffe3cc}
-.mc-details div::before{content:":";grid-column:2;color:#e8cf9a;font-weight:800}
-.mc-details dd{grid-column:3;margin:0;font-size:17px;font-weight:650}
+.mc-details dt::after{content:" :";color:#e8cf9a}
+.mc-details dd{margin:0;font-size:17px;font-weight:650;min-width:0;overflow-wrap:anywhere}
 .mc-details dd.gold{color:#f2c66d;font-weight:800}
 .mc-flag{align-self:center;transform:rotate(-5deg);background:linear-gradient(160deg,#2b1503,#0d0702);border:1px solid rgba(217,164,65,.55);
   padding:16px 10px;text-align:center;font-weight:900;font-size:15px;line-height:1.35;letter-spacing:.05em;box-shadow:0 16px 28px rgba(0,0,0,.5)}
@@ -226,13 +226,25 @@ button{font:inherit}
   .mc-body{grid-template-columns:96px 1fr;gap:14px}
   .mc-photo{width:96px;height:112px}
   .mc-flag{display:none}
-  .mc-details div{grid-template-columns:104px 10px 1fr}
+  .mc-details div{grid-template-columns:108px 1fr}
   .mc-details dt{font-size:9px}
   .mc-details dd{font-size:13.5px}
   .mc-foot{grid-template-columns:1.2fr 1fr .6fr}
   .mc-sign{display:none}
   .mc-qr img{width:50px;height:50px}
   .join-grid{grid-template-columns:1fr}
+  .mc-name1{font-size:25px}
+  .mc-name2{font-size:27px}
+  .mc-fanclub{letter-spacing:.3em;font-size:12px;gap:8px}
+  .mc-fanclub span{width:26px}
+  .mc-tagline{font-size:15px}
+  .mc-head{grid-template-columns:62px minmax(0,1fr) 66px}
+  .mc-crest{width:62px}
+  .mc-badge{width:66px}
+  .mc-foot{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 58px;gap:8px}
+  .mc-banner{font-size:10px;letter-spacing:.06em;padding:8px 2px}
+  .mc-city span{font-size:11.5px}
+  .card-stage{min-width:0}
 }
 
 .hero-insta{margin-top:18px;font-size:14px;font-weight:650;color:#453829}
