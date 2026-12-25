@@ -502,7 +502,7 @@ if (str_starts_with($path,'article/')) {
 } elseif (!in_array($path,$known,true)) {
  http_response_code(404);
 }
-function rows(PDO $pdo,string $sql):array { return $pdo->query($sql)->fetchAll(); }
+function rows(PDO $pdo,string $sql,array $params=[]):array { if($params){ $st=$pdo->prepare($sql); $st->execute($params); return $st->fetchAll(); } return $pdo->query($sql)->fetchAll(); }
 $news=rows($pdo,"SELECT * FROM posts WHERE type='news' AND status='published' ORDER BY created_at DESC LIMIT 4");
 $events=rows($pdo,"SELECT * FROM posts WHERE type='event' AND status='published' AND (event_date IS NULL OR event_date>=NOW()) ORDER BY event_date ASC,created_at DESC LIMIT 3");
 $matches=rows($pdo,"SELECT * FROM matches ORDER BY COALESCE(kickoff_at,'9999-12-31') ASC LIMIT 5");
