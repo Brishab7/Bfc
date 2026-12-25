@@ -194,7 +194,7 @@ function send_member_card_email(string $to, string $name, array $d, ?string $png
         . "The QR code on the card opens your member details on our website, so anyone can verify your card is genuine. "
         . "You can also download it any time from your member dashboard.\n\n"
         . "One Club. One Family.\nBirgunj All Stars Fan Club\n"
-        . "Fan club Instagram: https://www.instagram.com/birgunj_as_fc_fanclub\n"
+        . "Fan club Instagram: https://www.instagram.com/birgunjfc_fanclub\n"
         . "Main club Instagram: https://www.instagram.com/birgunjallstarsfc\n";
     return send_site_email($to, 'Welcome to Birgunj All Stars Fan Club — your member card', $bodyText,
         ($pngPath && is_file($pngPath)) ? $pngPath : null);

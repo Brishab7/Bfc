@@ -507,3 +507,11 @@ footer{background:var(--ink);color:#f0e6d2}
   .admin-side-head{width:100%;border-bottom:1px solid rgba(217,164,65,.35);padding-bottom:12px;margin-bottom:6px}
   .admin-nav a{flex:1 1 42%;justify-content:flex-start}
 }
+
+/* hamburger three-line menu */
+.menu-btn{display:inline-flex;align-items:center;justify-content:center;width:48px;height:44px;padding:0;border-radius:12px}
+.burger{display:flex;flex-direction:column;gap:5px}
+.burger i{display:block;width:22px;height:2.5px;border-radius:3px;background:currentColor;transition:transform .2s ease,opacity .2s ease}
+.menu-btn[aria-expanded="true"] .burger i:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+.menu-btn[aria-expanded="true"] .burger i:nth-child(2){opacity:0}
+.menu-btn[aria-expanded="true"] .burger i:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
