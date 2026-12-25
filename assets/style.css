@@ -753,3 +753,5 @@ body.admin-page main{padding-top:0}
 .author-line .topic-avatar{flex-basis:44px;height:44px;font-size:18px}
 .author-line small{color:#8a6a44}
 .reply-card{border-left:5px solid #ff5a00}
+.reply-box textarea,.forum-start textarea{width:100%;min-height:150px;resize:vertical;font-size:16px}
+.reply-box label{display:block;width:100%}
