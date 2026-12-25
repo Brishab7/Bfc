@@ -43,3 +43,14 @@ document.addEventListener('DOMContentLoaded', function () {
   if (next) next.addEventListener('click', function () { show(i + 1); auto(); });
   show(0); auto();
 });
+
+/* Mobile admin three-dot nav */
+document.addEventListener('DOMContentLoaded', function () {
+  var dots = document.querySelector('.admin-dots');
+  var nav = document.querySelector('.admin-nav');
+  if (!dots || !nav) return;
+  dots.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    dots.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+});

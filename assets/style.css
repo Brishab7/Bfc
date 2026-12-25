@@ -532,3 +532,14 @@ body.admin-page main{padding-top:0}
 .member-grid .application select,.member-grid .application input{width:auto;max-width:100%}
 .member-grid .application .btn{white-space:nowrap}
 @media(max-width:820px){.member-grid{grid-template-columns:1fr}.admin-side-foot{grid-template-columns:1fr 1fr}}
+/* mobile admin three-dot nav */
+.admin-dots{display:none}
+@media(max-width:820px){
+  .admin-hero{position:relative}
+  .admin-dots{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;
+    position:absolute;top:18px;right:18px;width:46px;height:46px;border-radius:50%;cursor:pointer;
+    background:rgba(13,7,2,.65);border:1px solid rgba(255,178,94,.6);z-index:5}
+  .admin-dots i{width:5px;height:5px;border-radius:50%;background:#ffb25e;display:block}
+  .admin-layout .admin-nav{display:none}
+  .admin-layout .admin-nav.open{display:flex;animation:adminFade .3s ease both}
+}
