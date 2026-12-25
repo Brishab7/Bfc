@@ -301,3 +301,32 @@ footer{background:var(--ink);color:#f0e6d2}
 
 .join-cta{padding-top:0}
 .page-hero{padding:64px 6vw 8px;max-width:1240px;margin:auto}
+
+/* squad player cards */
+.squad-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px}
+.player-card{position:relative;overflow:hidden;border-radius:22px;color:#fff;padding:24px 22px 20px;min-height:430px;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  background:radial-gradient(420px 240px at 85% 8%,rgba(255,90,0,.5),transparent 62%),linear-gradient(165deg,#2b1503,#0d0a07 55%,#000);
+  border:2px solid #d9a441;box-shadow:0 26px 50px rgba(0,0,0,.4),inset 0 0 0 5px #0d0a07,inset 0 0 0 6.5px rgba(217,164,65,.7);
+  transition:transform .25s ease}
+.player-card:hover{transform:translateY(-6px) rotate(-.6deg)}
+.pc-top{position:absolute;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-start;z-index:2}
+.pc-logo{width:58px;height:58px}
+.pc-flag{font-size:15px;font-weight:900;letter-spacing:.14em;background:linear-gradient(90deg,#008751 0 33%,#fff 33% 66%,#008751 66%);color:#062b1a;
+  padding:7px 12px;border-radius:999px;border:2px solid #d9a441}
+.pc-silhouette{position:absolute;inset:auto 0 118px;display:grid;place-items:center;font-size:190px;line-height:1;opacity:.92;
+  filter:drop-shadow(0 22px 26px rgba(0,0,0,.65))}
+.pc-stripes{position:absolute;left:-30px;top:-10px;width:130px;height:210px;transform:rotate(24deg);
+  background:repeating-linear-gradient(90deg,rgba(255,90,0,.85) 0 9px,transparent 9px 26px);opacity:.5;
+  -webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent)}
+.pc-info{position:relative;z-index:2;border-top:1px solid rgba(217,164,65,.45);padding-top:14px}
+.pc-role{margin:0;font-size:11px;letter-spacing:.3em;font-weight:900;color:#f2c66d}
+.pc-name{margin:4px 0 2px;font-family:Arial,Helvetica,sans-serif;font-weight:900;font-size:38px;line-height:1;letter-spacing:.02em;
+  background:linear-gradient(180deg,#fff,#ffd9bd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pc-name b{background:linear-gradient(180deg,#ffe9ad,#e8b64c 55%,#a8741a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pc-meta{margin:6px 0 0;color:#ffe3cc;font-size:14.5px}
+.pc-banner{margin-top:14px;background:linear-gradient(90deg,#c23e00,#ff5a00,#c23e00);color:#fff;font-weight:900;letter-spacing:.16em;
+  text-align:center;padding:9px 6px;font-size:12.5px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.player-card.soon{opacity:.92}
+.player-card.soon .pc-silhouette{opacity:.35}
+@media(max-width:760px){.player-card{min-height:400px}.pc-name{font-size:34px}}
