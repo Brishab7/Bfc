@@ -30,8 +30,13 @@ ON XAMPP (your laptop)
    http://localhost/birgunj-fan-club/login — admin is at /admin.
 
 Notes
-- Members register at /register and land on /dashboard with their
-  premium supporter card. Only admin/editor accounts can open /admin.
+- Members register at /register, then apply from /dashboard with email,
+  membership type and photo. When admin clicks "Approve & email card",
+  the premium black/orange/gold card photo is emailed to that member.
+  Needs PHP GD extension + working hosting mail; if the email does not
+  arrive, check spam, fix mail/SMTP, then use "Resend card email" in
+  /admin. Members can also download the card from their dashboard.
+- Only admin/editor accounts can open /admin.
 - Do not upload config/database.php from another install; the
   installer creates it. Never commit it to GitHub.
 - Publish only verified fixtures/news. This is an independent

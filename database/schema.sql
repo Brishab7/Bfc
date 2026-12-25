@@ -6,6 +6,9 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS membership_applications (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, city VARCHAR(100) NULL,
  reason TEXT NULL, status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+ contact_email VARCHAR(190) NULL, membership_type VARCHAR(40) NOT NULL DEFAULT 'Premium Member',
+ photo_path VARCHAR(255) NULL, member_code VARCHAR(30) NULL, valid_till DATE NULL,
+ card_path VARCHAR(255) NULL, card_emailed_at DATETIME NULL,
  reviewed_by BIGINT UNSIGNED NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

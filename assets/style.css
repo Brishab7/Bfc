@@ -27,7 +27,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:400}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:28px;padding:14px max(5vw,20px);background:rgba(250,245,234,.97);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:11px;font-size:13px;letter-spacing:.12em;font-weight:800;line-height:1.25}
 .brand small{display:block;font-size:9px;letter-spacing:.24em;color:var(--muted);font-weight:600}
-.brand-mark{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--serif);font-size:17px;box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 4px var(--gold)}
+.brand-mark{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#ff5a00;color:#0a0a0a;font-family:var(--serif);font-weight:700;font-size:17px;box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 4px var(--gold)}
 .topbar nav{display:flex;gap:24px;margin-left:auto;font-size:13px;font-weight:650}
 .topbar nav a{padding:6px 0;border-bottom:2px solid transparent}
 .topbar nav a:hover{color:var(--accent);border-bottom-color:var(--gold)}
@@ -148,44 +148,92 @@ input,textarea,select{display:block;width:100%;padding:13px 14px;margin-top:7px;
 input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
 button{font:inherit}
 .form-msg{font-size:13px;color:var(--green);min-height:20px}
-/* premium supporter card — stadium night, pitch lines, gold foil */
-.card-stage{position:sticky;top:110px;perspective:1100px}
-.member-card{position:relative;overflow:hidden;border-radius:22px;padding:30px 32px 24px;color:#f7efdb;
+/* premium supporter card — navy + gold, club colours */
+.card-stage{position:sticky;top:104px;perspective:1200px}
+.join-grid{grid-template-columns:.82fr 1.18fr}
+.member-card{position:relative;overflow:hidden;border-radius:20px;padding:22px 26px 16px;color:#fff;
   background:
-    radial-gradient(420px 200px at 12% -10%,rgba(255,214,130,.5),transparent 60%),
-    radial-gradient(420px 200px at 88% -10%,rgba(255,214,130,.45),transparent 60%),
-    repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 54px,transparent 54px 108px),
-    linear-gradient(150deg,#0e4d36 0%,#0a3527 46%,#071f18 100%);
-  border:1px solid #d9a44166;
-  box-shadow:0 34px 60px rgba(7,31,24,.45),inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(0,0,0,.25);
-  transform:rotate(-1.4deg);transition:transform .25s ease;will-change:transform}
-.member-card::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,235,190,.16) 45%,transparent 60%);pointer-events:none}
-.member-card::after{content:"BIRGUNJ";position:absolute;right:-8px;bottom:34px;font-family:var(--serif);font-weight:700;font-size:74px;letter-spacing:.02em;color:rgba(255,255,255,.055);pointer-events:none}
-.flood{position:absolute;top:-46px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,160,.85),rgba(255,226,160,0) 68%);pointer-events:none}
-.flood-l{left:-40px}.flood-r{right:-40px}
-.pitch-circle{position:absolute;right:-70px;top:52px;width:230px;height:230px;border:2px solid rgba(255,255,255,.16);border-radius:50%;pointer-events:none}
-.pitch-line{position:absolute;right:44px;top:0;bottom:0;width:2px;background:rgba(255,255,255,.13);pointer-events:none}
-.card-shine{position:absolute;inset:0;background:radial-gradient(340px 200px at var(--mx,70%) var(--my,20%),rgba(255,240,200,.28),transparent 65%);pointer-events:none}
-.member-top{position:relative;display:flex;align-items:center;gap:12px;font-size:13px;letter-spacing:.14em;font-weight:800;z-index:1}
-.member-top small{display:block;font-size:9px;letter-spacing:.26em;color:#e8cf9a;font-weight:700}
-.member-top .brand-mark{background:linear-gradient(145deg,#e8b64c,#b97e1e);color:#231603;box-shadow:inset 0 0 0 2px #0a3527,inset 0 0 0 4px #f2d492}
-.card-season{margin-left:auto;font-family:var(--serif);font-size:20px;color:#f2d492;letter-spacing:.06em}
-.card-mid{position:relative;display:flex;align-items:center;gap:18px;margin:34px 0 6px;z-index:1}
-.card-chip{width:46px;height:34px;border-radius:7px;background:linear-gradient(145deg,#f6dc9a,#c9973a);box-shadow:inset 0 0 0 2px rgba(90,60,10,.45),inset 12px 0 0 -9px rgba(90,60,10,.6),inset -12px 0 0 -9px rgba(90,60,10,.6)}
-.card-number{font-size:15px;letter-spacing:.3em;font-weight:700;color:#f7efdb;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-.card-ball{margin-left:auto;font-size:30px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
-.member-name{position:relative;z-index:1;font-family:var(--serif);font-size:clamp(34px,4.2vw,48px);margin:14px 0 16px;line-height:1.05;word-break:break-word;
-  background:linear-gradient(180deg,#fff8e6,#f2d492 70%,#d9a441);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
-.member-meta{position:relative;z-index:1;display:flex;gap:34px;flex-wrap:wrap;margin-bottom:30px}
-.member-meta small{display:block;font-size:9px;letter-spacing:.28em;color:#cdbb8d;font-weight:800;margin-bottom:3px}
-.member-meta b{font-size:14px;letter-spacing:.04em}
-.member-foot{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:1px solid rgba(242,212,146,.4);padding-top:15px;font-size:9.5px;letter-spacing:.22em;font-weight:800;color:#e8cf9a}
-.barcode{width:92px;height:26px;background:repeating-linear-gradient(90deg,#f7efdb 0 2px,transparent 2px 5px,#f7efdb 5px 6px,transparent 6px 10px,#f7efdb 10px 13px,transparent 13px 16px);opacity:.9}
+    radial-gradient(520px 260px at 92% 30%,rgba(255,90,0,.34),transparent 62%),
+    radial-gradient(420px 220px at 8% -12%,rgba(217,164,65,.22),transparent 60%),
+    linear-gradient(155deg,#241407 0%,#0d0a07 52%,#000000 100%);
+  border:2px solid #d9a441;
+  box-shadow:0 34px 64px rgba(4,12,31,.5),inset 0 0 0 5px #0d0a07,inset 0 0 0 6.5px rgba(217,164,65,.75);
+  transition:transform .25s ease;will-change:transform}
+.mc-stripes{position:absolute;left:-30px;top:-10px;width:150px;height:190px;transform:rotate(24deg);
+  background:repeating-linear-gradient(90deg,rgba(217,164,65,.85) 0 9px,transparent 9px 26px);opacity:.5;pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent)}
+.mc-stadium{position:absolute;right:0;bottom:64px;width:46%;height:150px;pointer-events:none;opacity:.85;
+  background:
+    radial-gradient(300px 90px at 80% 0%,rgba(255,190,140,.8),transparent 65%),
+    repeating-linear-gradient(0deg,transparent 0 16px,rgba(255,150,80,.18) 16px 18px)}
+.card-shine{position:absolute;inset:0;background:radial-gradient(360px 210px at var(--mx,72%) var(--my,18%),rgba(255,240,200,.22),transparent 65%);pointer-events:none;z-index:3}
+.mc-head{position:relative;z-index:2;display:grid;grid-template-columns:118px 1fr 104px;gap:14px;align-items:start}
+.mc-crest{width:118px;height:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+.mc-title{text-align:center;padding-top:4px}
+.mc-kicker{margin:0;font-size:10px;letter-spacing:.34em;font-weight:800;color:#e8cf9a}
+.mc-name1{margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-weight:900;font-size:clamp(34px,4.6vw,54px);letter-spacing:.04em;line-height:1;
+  background:linear-gradient(180deg,#ffffff,#ffd9bd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mc-name2{margin:0;font-family:Arial,Helvetica,sans-serif;font-weight:900;font-size:clamp(36px,5vw,58px);letter-spacing:.03em;line-height:1.02;
+  background:linear-gradient(180deg,#ffe9ad,#e8b64c 55%,#a8741a);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.mc-fanclub{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 2px;font-weight:900;letter-spacing:.52em;font-size:clamp(13px,1.8vw,19px);color:#fff}
+.mc-fanclub span{height:2px;width:64px;background:linear-gradient(90deg,transparent,#d9a441)}
+.mc-fanclub span:last-child{background:linear-gradient(90deg,#d9a441,transparent)}
+.mc-tagline{margin:2px 0 0;font-family:'Brush Script MT','Segoe Script',cursive;font-size:clamp(17px,2.3vw,24px);color:#f4e7c8}
+.mc-badge{justify-self:end;text-align:center;color:#ffffff;padding:16px 10px 26px;width:104px;
+  background:linear-gradient(165deg,#ffb25e,#ff5a00 58%,#c23e00);
+  clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%);
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}
+.mc-crown{display:block;font-size:24px;line-height:1}
+.mc-badge b{display:block;font-size:15px;letter-spacing:.06em;line-height:1.25;margin:5px 0 3px}
+.mc-stars{font-size:12px;letter-spacing:.3em}
+.mc-body{position:relative;z-index:2;display:grid;grid-template-columns:148px 1fr 118px;gap:20px;align-items:center;margin-top:14px}
+.mc-photo{width:148px;height:168px;border:3px solid #ff5a00;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#3a1c05,#140b03);
+  display:grid;place-items:center;font-size:52px;box-shadow:0 14px 26px rgba(0,0,0,.45)}
+.mc-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.mc-details{margin:0;display:grid;gap:13px}
+.mc-details div{display:grid;grid-template-columns:150px 14px 1fr;align-items:baseline}
+.mc-details dt{font-size:11.5px;letter-spacing:.14em;font-weight:800;color:#ffe3cc}
+.mc-details div::before{content:":";grid-column:2;color:#e8cf9a;font-weight:800}
+.mc-details dd{grid-column:3;margin:0;font-size:17px;font-weight:650}
+.mc-details dd.gold{color:#f2c66d;font-weight:800}
+.mc-flag{align-self:center;transform:rotate(-5deg);background:linear-gradient(160deg,#2b1503,#0d0702);border:1px solid rgba(217,164,65,.55);
+  padding:16px 10px;text-align:center;font-weight:900;font-size:15px;line-height:1.35;letter-spacing:.05em;box-shadow:0 16px 28px rgba(0,0,0,.5)}
+.mc-foot{position:relative;z-index:2;display:grid;grid-template-columns:1.25fr 1.1fr .65fr .55fr;gap:14px;align-items:end;margin-top:16px;
+  border-top:1px solid rgba(217,164,65,.4);padding-top:10px}
+.mc-skyline{width:100%;max-width:230px;height:auto;display:block}
+.mc-city span{font-size:14px;color:#f2c66d}
+.mc-city b{color:#fff;font-weight:650}
+.mc-banner{background:linear-gradient(90deg,#c23e00,#ff5a00,#c23e00);color:#ffffff;font-weight:900;letter-spacing:.14em;
+  text-align:center;padding:9px 6px;font-size:13px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.mc-sign{text-align:center}
+.mc-sig{display:block;font-family:'Brush Script MT','Segoe Script',cursive;font-size:27px;color:#fff;transform:rotate(-4deg)}
+.mc-sign small{color:#e8cf9a;font-size:11px;letter-spacing:.08em}
+.mc-qr{text-align:center}
+.mc-qr img{width:64px;height:64px;background:#fff;padding:4px;border-radius:8px;border:2px solid #d9a441}
+.mc-qr small{display:block;font-size:8.5px;letter-spacing:.12em;font-weight:800;color:#e8cf9a;margin-top:4px;line-height:1.4}
 .card-actions{display:flex;justify-content:center;margin-top:22px}
 .card-hint{text-align:center;margin-top:14px}
-.dashboard-card{max-width:600px;margin:0 0 26px}
-.dashboard-card .member-card{transform:none}
+.dashboard-card{max-width:760px;margin:0 0 26px}
+@media(max-width:760px){
+  .member-card{padding:16px 16px 12px}
+  .mc-head{grid-template-columns:70px 1fr 72px;gap:8px}
+  .mc-crest{width:70px}
+  .mc-badge{width:72px;padding:10px 6px 20px}
+  .mc-badge b{font-size:11px}
+  .mc-crown{font-size:17px}
+  .mc-kicker{font-size:7.5px;letter-spacing:.22em}
+  .mc-body{grid-template-columns:96px 1fr;gap:14px}
+  .mc-photo{width:96px;height:112px}
+  .mc-flag{display:none}
+  .mc-details div{grid-template-columns:104px 10px 1fr}
+  .mc-details dt{font-size:9px}
+  .mc-details dd{font-size:13.5px}
+  .mc-foot{grid-template-columns:1.2fr 1fr .6fr}
+  .mc-sign{display:none}
+  .mc-qr img{width:50px;height:50px}
+  .join-grid{grid-template-columns:1fr}
+}
 
 .hero-insta{margin-top:18px;font-size:14px;font-weight:650;color:#453829}
 .hero-insta a{color:var(--accent);font-weight:800;border-bottom:2px solid var(--gold)}

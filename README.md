@@ -55,7 +55,11 @@ so there is no admin login on the static public page.
 3. You are taken straight to `/admin`. Any time later, open `/admin`
    while signed in as an admin or editor account.
 4. From `/admin` you can publish news, events, matches and polls, and
-   approve or reject membership applications.
+   approve or reject membership applications. Approving generates the
+   premium black/orange/gold member card (photo, member ID, QR) and
+   emails the card PNG to the member's email. If mail fails, fix hosting
+   mail/SMTP and use **Resend card email** in the Approved members list;
+   members can also download the card from their dashboard.
 
 Members who register normally land on `/dashboard` and cannot open `/admin`.
 
@@ -65,8 +69,9 @@ Members who register normally land on `/dashboard` and cannot open `/admin`.
 - Use a strong database password; never commit `config/database.php`
   (it is covered by `.gitignore`).
 - Back up the database and `uploads/`.
-- Email verification/reset delivery is not wired in this release; configure
-  SMTP before promising it to members.
+- Approval card email uses PHP `mail()` with the card PNG attached (needs
+  the GD extension and working hosting mail; configure SMTP/host mail for
+  reliable delivery and check spam). Password-reset email is not wired yet.
 - Review privacy, child-safety, moderation and local legal requirements.
 - Only use club name, logo, player photos, official statements or
   "official fan club" wording with written authorisation. This is an
