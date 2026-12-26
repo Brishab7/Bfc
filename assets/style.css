@@ -766,3 +766,5 @@ body.admin-page main{padding-top:0}
 .pc-flag.flag-nigeria{background:linear-gradient(90deg,#008751 33%,#fff 33% 66%,#008751 66%);color:#063}
 .pc-flag.flag-india{background:linear-gradient(180deg,#ff9933 33%,#fff 33% 66%,#138808 66%);color:#241103}
 .pc-position,.player-card .pc-pos{color:#fff!important;font-weight:800}
+.pc-role{color:#fff!important;font-weight:850}
+.team-photo{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:24px;box-shadow:0 24px 60px rgba(60,25,0,.22)}

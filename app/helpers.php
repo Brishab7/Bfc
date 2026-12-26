@@ -92,8 +92,6 @@ function render_member_card(array $d): string {
   <div class="mc-foot">
     <div class="mc-city"><span>&#128205; <b>{$city}</b></span></div>
     <div class="mc-banner">ONE CLUB &middot; ONE FAMILY</div>
-    <div class="mc-sign"><span class="mc-sig">Brishab</span><small>Club President</small></div>
-    <div class="mc-qr"><span class="mc-qr-img" role="img" aria-label="QR code to join the fan club"></span><small>SCAN TO<br>JOIN OUR CLUB</small></div>
   </div>
 </div>
 HTML;

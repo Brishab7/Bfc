@@ -173,7 +173,6 @@ function generate_member_card_png(array $d, string $dest): bool {
     card_text($img, '● ' . mb_substr((string)($d['city'] ?? 'Birgunj, Nepal'), 0, 26), 70, 932, 30, $white, false);
     imagefilledpolygon($img, [585,878, 1060,878, 1032,940, 557,940], $orange);
     card_text($img, 'ONE CLUB • ONE FAMILY', 808, 922, 29, $white, true, true);
-    card_text($img, 'Club President', 1215, 922, 24, $goldL, false, true);
     card_text($img, 'GENUINE MEMBER', 1440, 922, 22, $goldL, true, true);
     card_text($img, 'brishab7.github.io/Bfc', 1440, 954, 20, $cream, false, true);
 
